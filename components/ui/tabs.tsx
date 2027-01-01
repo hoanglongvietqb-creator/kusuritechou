@@ -37,7 +37,7 @@ export function TabsList({
   return (
     <div
       className={cn(
-        "flex gap-1 rounded-xl bg-stone-100 p-1 overflow-x-auto",
+        "flex gap-1 rounded-full bg-foil p-1 overflow-x-auto",
         className
       )}
     >
@@ -61,7 +61,7 @@ export function TabsTrigger({
       type="button"
       onClick={() => ctx.setValue(value)}
       className={cn(
-        "flex-1 min-w-0 rounded-lg px-2 py-2 text-xs font-medium whitespace-nowrap transition-colors",
+        "flex-1 min-w-0 rounded-full px-2 py-2 text-xs font-medium whitespace-nowrap transition-colors",
         active ? "bg-white shadow text-foreground" : "text-muted"
       )}
     >

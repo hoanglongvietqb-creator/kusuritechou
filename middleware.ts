@@ -10,7 +10,10 @@ export default auth((req) => {
   const isApiAuth = req.nextUrl.pathname.startsWith("/api/auth");
   const isCron = req.nextUrl.pathname.startsWith("/api/cron");
 
-  if (isApiAuth || isCron) return NextResponse.next();
+  // Emergency numbers must open without signing in.
+  const isEmergency = req.nextUrl.pathname === "/emergency";
+
+  if (isApiAuth || isCron || isEmergency) return NextResponse.next();
 
   if (!isLoggedIn && !isAuthPage) {
     const url = req.nextUrl.clone();
@@ -30,5 +33,5 @@ export default auth((req) => {
 });
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.json|icons|sw.js).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.json|icons|facilities/|sw.js).*)"],
 };

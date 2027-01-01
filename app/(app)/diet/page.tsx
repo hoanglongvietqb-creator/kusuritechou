@@ -140,7 +140,7 @@ export default function DietPage() {
         </div>
       </header>
 
-      <div className="flex gap-2 rounded-xl bg-emerald-50 p-1">
+      <div className="flex gap-2 rounded-full bg-foil p-1">
         {(
           [
             ["today", "今日"],
@@ -152,7 +152,7 @@ export default function DietPage() {
             key={key}
             type="button"
             onClick={() => setTab(key)}
-            className={`flex-1 rounded-lg py-2 text-sm font-medium transition-colors ${
+            className={`flex-1 rounded-full py-2 text-sm font-medium transition-colors ${
               tab === key
                 ? "bg-white text-emerald-nut-dark shadow-sm"
                 : "text-muted"

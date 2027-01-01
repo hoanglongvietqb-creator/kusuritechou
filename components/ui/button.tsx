@@ -3,18 +3,18 @@ import { ButtonHTMLAttributes, forwardRef } from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center rounded-xl font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 min-h-11 min-w-11 px-4",
+  "inline-flex items-center justify-center rounded-full font-medium transition active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 min-h-11 min-w-11 px-4",
   {
     variants: {
       variant: {
-        default: "bg-stone-800 text-white hover:bg-stone-700",
+        default: "bg-foreground text-white hover:opacity-90",
         rose: "bg-rose-med-dark text-white hover:opacity-90",
         water: "bg-water-dark text-white hover:opacity-90",
         emerald: "bg-emerald-nut-dark text-white hover:opacity-90",
         violet: "bg-violet-ai-dark text-white hover:opacity-90",
         outline:
-          "border border-border bg-surface-elevated hover:bg-stone-50 text-foreground",
-        ghost: "hover:bg-stone-100",
+          "border border-border bg-surface-elevated hover:bg-slate-50 text-foreground",
+        ghost: "hover:bg-slate-100",
       },
       size: {
         default: "h-11 px-4 py-2",

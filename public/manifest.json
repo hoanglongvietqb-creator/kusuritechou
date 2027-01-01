@@ -4,8 +4,8 @@
   "description": "服薬・水分・食事を記録する健康管理アプリ",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f8faf9",
-  "theme_color": "#f8faf9",
+  "background_color": "#edf2f5",
+  "theme_color": "#edf2f5",
   "orientation": "portrait",
   "lang": "ja",
   "icons": [

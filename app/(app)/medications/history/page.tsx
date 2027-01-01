@@ -36,7 +36,7 @@ const STATUS_LABEL: Record<HistoryDose["status"], string> = {
 const MARKS = {
   all: { symbol: "✓", label: "すべて服用", style: "bg-emerald-100 text-emerald-800" },
   some: { symbol: "△", label: "一部服用", style: "bg-amber-100 text-amber-800" },
-  none: { symbol: "×", label: "服用なし", style: "bg-stone-200 text-stone-700" },
+  none: { symbol: "×", label: "服用なし", style: "bg-slate-200 text-slate-700" },
 };
 
 function dayMark(doses: HistoryDose[]) {

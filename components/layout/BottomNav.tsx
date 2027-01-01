@@ -28,12 +28,24 @@ export function BottomNav() {
             <Link
               key={href}
               href={href}
+              aria-current={active ? "page" : undefined}
               className={cn(
-                "flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1 text-[10px] font-medium transition-colors",
+                "flex min-w-14 flex-col items-center gap-0.5 rounded-xl text-[11px] font-medium",
                 active ? color || "text-foreground" : "text-muted"
               )}
             >
-              <Icon className="h-5 w-5" strokeWidth={active ? 2.5 : 2} />
+              <span
+                className={cn(
+                  "flex h-8 w-14 items-center justify-center rounded-full transition-colors",
+                  active && "bg-foil"
+                )}
+              >
+                <Icon
+                  className="h-5 w-5"
+                  strokeWidth={active ? 2.5 : 2}
+                  aria-hidden
+                />
+              </span>
               <span>{label}</span>
             </Link>
           );

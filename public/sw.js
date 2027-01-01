@@ -1,6 +1,54 @@
 // Take over at once, so an installed app does not keep running old reminder code.
-self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("install", (event) => {
+  self.skipWaiting();
+  event.waitUntil(saveEmergencyPage().catch(() => {}));
+});
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+
+// Only the emergency numbers work offline. Nothing personal is ever saved here.
+const EMERGENCY = "/emergency";
+const OFFLINE_CACHE = "emergency";
+
+async function saveEmergencyPage() {
+  const page = await fetch(EMERGENCY, { cache: "no-store" });
+  if (!page.ok || page.redirected) return;
+  const html = await page.clone().text();
+  const assets = [
+    ...new Set(html.match(/\/_next\/static\/[^"'\\\s]+\.(?:css|js)/g) ?? []),
+  ];
+  const cache = await caches.open(OFFLINE_CACHE);
+  // Assets first, so that a saved page always has its styles.
+  await cache.addAll(assets);
+  await cache.put(EMERGENCY, page);
+  const current = new Set([EMERGENCY, ...assets]);
+  for (const request of await cache.keys()) {
+    if (!current.has(new URL(request.url).pathname)) await cache.delete(request);
+  }
+}
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  const url = new URL(request.url);
+  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request).catch(async () => {
+        const saved = await caches.match(EMERGENCY);
+        if (!saved) return Response.error();
+        return url.pathname === EMERGENCY ? saved : Response.redirect(EMERGENCY);
+      })
+    );
+    event.waitUntil(saveEmergencyPage().catch(() => {}));
+  } else if (url.pathname.startsWith("/_next/static/")) {
+    event.respondWith(
+      fetch(request).catch(
+        async () =>
+          (await caches.match(request, { ignoreSearch: true })) ?? Response.error()
+      )
+    );
+  }
+});
 
 self.addEventListener("push", (event) => {
   let data = { title: "クスリ飲み手帳", body: "", url: "/" };

@@ -23,14 +23,14 @@ export function WaterGlass({ currentMl, goalMl, className }: WaterGlassProps) {
             <path d="M30 20 L90 20 L85 140 Q60 150 35 140 Z" />
           </clipPath>
           <linearGradient id="water-gradient" x1="0" y1="1" x2="0" y2="0">
-            <stop offset="0%" stopColor="#0ea5e9" />
-            <stop offset="100%" stopColor="#38bdf8" />
+            <stop offset="0%" stopColor="#0f6ca8" />
+            <stop offset="100%" stopColor="#4ba3db" />
           </linearGradient>
         </defs>
         <path
           d="M30 20 L90 20 L85 140 Q60 150 35 140 Z"
           fill="none"
-          stroke="#bae6fd"
+          stroke="#aebdc8"
           strokeWidth="3"
         />
         <g clipPath="url(#glass-clip)">
@@ -48,7 +48,7 @@ export function WaterGlass({ currentMl, goalMl, className }: WaterGlassProps) {
               cy={140 - (120 * pct) / 100}
               rx="32"
               ry="4"
-              fill="#7dd3fc"
+              fill="#9fd0ee"
               opacity="0.6"
               className="transition-all duration-700 ease-out"
             />

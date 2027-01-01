@@ -8,31 +8,47 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        // Aluminium of a blister sheet, and the blue-black of a printed label.
         surface: {
-          DEFAULT: "#f8faf9",
+          DEFAULT: "#edf2f5",
           elevated: "#ffffff",
         },
-        foreground: "#1c1917",
-        muted: "#78716c",
+        foil: {
+          DEFAULT: "#d9e2e8",
+          dark: "#aebdc8",
+        },
+        foreground: "#17293d",
+        muted: "#536373",
+        border: "#d3dde4",
+        // "dark" shades carry white text, so they must keep 4.5:1 contrast.
         "rose-med": {
-          DEFAULT: "#f9a8d4",
-          dark: "#ec4899",
+          DEFAULT: "#e58aa8",
+          dark: "#be2a5b",
         },
         water: {
-          DEFAULT: "#38bdf8",
-          dark: "#0ea5e9",
+          DEFAULT: "#4ba3db",
+          dark: "#0f6ca8",
         },
         "emerald-nut": {
-          DEFAULT: "#34d399",
-          dark: "#10b981",
+          DEFAULT: "#4db38c",
+          dark: "#17755a",
         },
         "violet-ai": {
-          DEFAULT: "#a78bfa",
-          dark: "#8b5cf6",
+          DEFAULT: "#9c86de",
+          dark: "#6445b8",
         },
-        border: "#e7e5e4",
+        alarm: "#b3261e",
       },
       fontFamily: {
+        // Rounded gothic ships with iOS and macOS, so nothing is downloaded.
+        display: [
+          "Hiragino Maru Gothic ProN",
+          "Hiragino Maru Gothic Pro",
+          "Hiragino Sans",
+          "Noto Sans JP",
+          "system-ui",
+          "sans-serif",
+        ],
         sans: [
           "Hiragino Sans",
           "Hiragino Kaku Gothic ProN",

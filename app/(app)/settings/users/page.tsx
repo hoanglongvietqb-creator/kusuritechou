@@ -229,7 +229,7 @@ export default function UsersPage() {
                 className={
                   user.status === "active"
                     ? "shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-800"
-                    : "shrink-0 rounded-full bg-stone-200 px-2 py-0.5 text-stone-700"
+                    : "shrink-0 rounded-full bg-slate-200 px-2 py-0.5 text-slate-700"
                 }
               >
                 {user.status === "active" ? "有効" : "無効"}

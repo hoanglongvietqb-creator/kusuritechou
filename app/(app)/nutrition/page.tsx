@@ -106,7 +106,7 @@ export default function NutritionPage() {
           {loading ? "考え中..." : "質問する"}
         </Button>
         {answer && (
-          <p className="text-sm bg-stone-50 rounded-xl p-3 whitespace-pre-wrap">
+          <p className="text-sm bg-slate-50 rounded-xl p-3 whitespace-pre-wrap">
             {answer}
           </p>
         )}

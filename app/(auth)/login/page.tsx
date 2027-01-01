@@ -79,6 +79,12 @@ export default function LoginPage() {
           アカウントの発行は管理者にご連絡ください
         </p>
       </Card>
+      <Link
+        href="/emergency"
+        className="mt-4 flex min-h-12 items-center justify-center rounded-full border border-alarm text-sm font-medium text-alarm"
+      >
+        緊急の電話番号
+      </Link>
     </div>
   );
 }

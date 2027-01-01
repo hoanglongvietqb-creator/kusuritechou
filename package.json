@@ -16,6 +16,7 @@
     "db:push": "drizzle-kit push",
     "db:seed": "tsx scripts/seed.ts",
     "user:create": "tsx scripts/create-user.ts",
+    "facilities:build": "tsx scripts/build-facilities.ts",
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {

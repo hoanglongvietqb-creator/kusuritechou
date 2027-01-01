@@ -73,3 +73,9 @@ http://localhost:3000 を開き、ログインしてください。アカウン�
 - PostgreSQL · Drizzle ORM
 - Auth.js v5（Credentials）
 - Google Gen AI SDK (`@google/genai`)
+
+## 近くの病院・緊急の電話番号
+
+- `/hospitals`: 厚生労働省「医療情報ネット（ナビイ）オープンデータ」を加工した `public/facilities` を使います。検索は端末の中で行い、現在地は送信しません。元データに電話番号はありません。
+- データの更新（年2回程度）: 手順は `scripts/build-facilities.ts` の先頭にあります。`npm run facilities:build -- <zipのフォルダー>`
+- `/emergency`: ログインなし、オフラインでも開けます。番号は `lib/emergency.ts` にあり、変更するときは必ず公式ページで確認してください。
