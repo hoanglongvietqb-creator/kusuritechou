@@ -25,6 +25,9 @@ const NAVII_URL = "https://www.iryou.teikyouseido.mhlw.go.jp/";
 const DATA_URL =
   "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iryou/newpage_43373.html";
 
+const PHONE_URL =
+  "https://kouseikyoku.mhlw.go.jp/kantoshinetsu/chousa/shitei.html";
+
 const cells = new Map<string, Facility[]>();
 
 async function loadCell(name: string): Promise<Facility[]> {
@@ -88,6 +91,16 @@ function FacilityItem({ f }: { f: FoundFacility }) {
         </div>
       )}
       <div className="mt-3 grid grid-cols-2 gap-2">
+        {f.phone ? (
+          <a
+            href={`tel:${f.phone.replace(/-/g, "")}`}
+            aria-label={`${f.name}に電話する`}
+            className="flex min-h-11 items-center justify-center gap-2 rounded-full bg-emerald-nut-dark px-3 text-sm font-medium text-white"
+          >
+            <Phone className="h-4 w-4 shrink-0" aria-hidden />
+            {f.phone}
+          </a>
+        ) : (
           <a
             href={google(`${f.name} ${f.address} 電話番号`)}
             target="_blank"
@@ -95,8 +108,9 @@ function FacilityItem({ f }: { f: FoundFacility }) {
             className="flex min-h-11 items-center justify-center gap-2 rounded-full border border-border px-3 text-sm font-medium"
           >
             <Phone className="h-4 w-4 shrink-0" aria-hidden />
-            電話番号を検索
+            番号を検索
           </a>
+        )}
         <a
           href={`https://www.google.com/maps/dir/?api=1&destination=${f.lat},${f.lon}`}
           target="_blank"
@@ -295,7 +309,16 @@ export default function HospitalsPage() {
         >
           厚生労働省「医療情報ネット（ナビイ）オープンデータ」
         </a>
-        を加工して作成。位置が登録されていない施設は表示されません。
+        、
+        <a
+          href={PHONE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline"
+        >
+          関東信越厚生局「保険医療機関・保険薬局の指定一覧」
+        </a>
+        （電話番号、2026/12/01時点）を加工して作成。電話番号は関東甲信越の施設の一部だけに表示されます。位置が登録されていない施設は表示されません。
       </p>
     </div>
   );
