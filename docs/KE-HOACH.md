@@ -1,6 +1,6 @@
 # Kế hoạch くらしノート: app vạn năng cho người nước ngoài ở Nhật
 
-Trạng thái: **đã duyệt** (2027-01-02). Phần 1 đã lên trang thật. Duyệt xong làm lần lượt, mỗi phần xong thì ghi vào `NHAT-KY.md`.
+Trạng thái: **đã duyệt** (2027-01-02). Phần 1 đã lên trang thật. Phần 2 đã xong trên máy. Duyệt xong làm lần lượt, mỗi phần xong thì ghi vào `NHAT-KY.md`.
 
 Ý chính: không hiểu thì chụp, muốn tìm thì hỏi. App biết sẵn thành phố, ngôn ngữ, món không ăn được của từng người.
 
