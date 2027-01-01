@@ -3,6 +3,7 @@ import {
   text,
   timestamp,
   integer,
+  real,
   jsonb,
   uuid,
   primaryKey,
@@ -82,6 +83,15 @@ export const medications = pgTable("medications", {
   endDate: date("end_date", { mode: "string" }),
   weekdays: jsonb("weekdays").$type<number[]>(),
   intervalDays: integer("interval_days"),
+  // Earlier schedules, oldest first, so history is judged by what applied then.
+  pastSchedules: jsonb("past_schedules")
+    .$type<PastSchedule[]>()
+    .notNull()
+    .default([]),
+  // Stock at stockCountedAt; what is left is derived from the doses since.
+  stockCount: real("stock_count"),
+  stockCountedAt: timestamp("stock_counted_at", { mode: "date" }),
+  unitsPerDose: real("units_per_dose").notNull().default(1),
   createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
 });
 
@@ -366,6 +376,16 @@ export type AiPeriodReportResult = AiReportResult & {
   dietInsights?: { title: string; detail: string }[];
 };
 
+export type PastSchedule = {
+  /** When it was replaced (ISO) */
+  until: string;
+  scheduleTimes: string[];
+  startDate: string | null;
+  endDate: string | null;
+  weekdays: number[] | null;
+  intervalDays: number | null;
+};
+
 export type DoseLogStatus = "taken" | "skipped";
 
 export type FoodItemKind = "food" | "drink";
@@ -380,6 +400,6 @@ export type GoalType = "maintain" | "lose" | "gain";
 
 export type FoodTiming = "before_meal" | "after_meal" | "empty_stomach" | "any";
 
-export type NotificationType = "pre_dose" | "overdue_hourly";
+export type NotificationType = "pre_dose" | "overdue_hourly" | "low_stock";
 
 export type NotificationChannel = "email" | "push";

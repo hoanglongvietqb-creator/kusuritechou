@@ -61,6 +61,19 @@ export async function sendMedicationReminderEmail(
   });
 }
 
+export async function sendLowStockEmail(
+  to: string,
+  data: { medName: string; message: string }
+) {
+  const medsUrl = `${getAuthUrl()}/medications`;
+  await getTransporter().sendMail({
+    from: getFromAddress(),
+    to,
+    subject: "【クスリ飲み手帳】お薬が残り少なくなっています",
+    text: `${data.medName} — ${data.message}。\n\n早めに受診や薬局での受け取りをご検討ください。\n残数の確認: ${medsUrl}`,
+  });
+}
+
 export async function sendPasswordResetEmail(to: string, token: string) {
   const resetUrl = `${getAuthUrl()}/reset-password?token=${encodeURIComponent(token)}`;
   const transporter = getTransporter();

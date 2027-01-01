@@ -117,6 +117,23 @@ export default function MedicationsPage() {
     closeDoseNotification(doseTag(med.id, dose.date, dose.time)).catch(() => {});
   }
 
+  async function saveStock(
+    med: Medication,
+    stock: number | null,
+    unitsPerDose: number
+  ) {
+    const res = await fetch(`/api/medications/${med.id}/stock`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ stock, unitsPerDose }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => null);
+      throw new Error(data?.error ?? "保存に失敗しました");
+    }
+    await load();
+  }
+
   async function undo(med: Medication, dose: Dose) {
     if (!confirm(`${dose.time}の記録を取り消しますか？`)) return;
     const res = await fetch(
@@ -145,7 +162,9 @@ export default function MedicationsPage() {
   }
 
   async function deleteMed(id: string) {
-    if (!confirm("削除しますか？")) return;
+    if (!confirm(
+        "削除すると、この薬の服用履歴も消えます。\n履歴を残すには、削除せずに「編集」で終了日を設定してください。\n削除しますか？"
+      )) return;
     await fetch(`/api/medications/${id}`, { method: "DELETE" });
     load();
   }
@@ -158,6 +177,7 @@ export default function MedicationsPage() {
       onCheckIn={checkIn}
       onSkip={skip}
       onSnooze={snooze}
+      onStock={saveStock}
       onUndo={undo}
       onEdit={(m) => {
         setEditing(m);
@@ -173,6 +193,12 @@ export default function MedicationsPage() {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-rose-med-dark">服薬管理</h1>
         <div className="flex items-center gap-2">
+          <Link
+            href="/medications/history"
+            className="text-xs text-rose-med-dark underline"
+          >
+            履歴
+          </Link>
           <Link
             href="/settings/notifications"
             className="text-xs text-rose-med-dark underline"

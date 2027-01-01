@@ -105,15 +105,27 @@ export function getDoseOccurrences(
     }));
   });
 
+  matchLogs(doses, med.id, logs);
+  return doses;
+}
+
+/** Marks the doses covered by `logs` and returns the logs that fit none. */
+export function matchLogs(
+  doses: DoseOccurrence[],
+  medicationId: string,
+  logs: DoseLog[]
+): DoseLog[] {
   const unmatched: DoseLog[] = [];
+  const extra: DoseLog[] = [];
   for (const log of logs) {
-    if (log.medicationId !== med.id) continue;
+    if (log.medicationId !== medicationId) continue;
     const dose = doses.find(
       (d) => !d.logId && d.date === log.slotDate && d.time === log.slotTime
     );
     if (dose) claim(dose, log);
     // A skip only ever applies to the exact dose it was made for.
     else if (log.status === "taken") unmatched.push(log);
+    else extra.push(log);
   }
 
   // Logs from before slots were stored, or whose slot was since rescheduled.
@@ -125,9 +137,9 @@ export function getDoseOccurrences(
       .filter((d) => !d.logId && distance(d) <= UNSLOTTED_MATCH_MINUTES * MINUTE)
       .sort((a, b) => distance(a) - distance(b))[0];
     if (nearest) claim(nearest, log);
+    else extra.push(log);
   }
-
-  return doses;
+  return extra;
 }
 
 function claim(dose: DoseOccurrence, log: DoseLog) {
@@ -144,6 +156,11 @@ function carriesOver(dose: DoseOccurrence, now: Date): boolean {
     (!!dose.snoozedUntil &&
       minutesSince(dose.snoozedUntil) <= SNOOZE_OPEN_MINUTES)
   );
+}
+
+/** True once an open dose can no longer be recorded. */
+export function isPastLogging(dose: DoseOccurrence, now: Date): boolean {
+  return dose.date < formatTokyo(now, "yyyy-MM-dd") && !carriesOver(dose, now);
 }
 
 /** Doses the user can log right now. */

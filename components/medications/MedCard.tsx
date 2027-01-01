@@ -11,6 +11,7 @@ import {
 } from "@/lib/med-schedule";
 import { formatTokyo } from "@/lib/timezone";
 import type { DoseLogStatus, FoodTiming } from "@/lib/db/schema";
+import { StockEditor } from "@/components/medications/StockEditor";
 import { AlertTriangle, Check } from "lucide-react";
 
 export type Dose = {
@@ -33,6 +34,9 @@ export type Medication = DaySchedule & {
   /** Next day after today it is taken; null when there is none. */
   nextDate: string | null;
   ended: boolean;
+  unitsPerDose: number;
+  /** null when stock is not being counted */
+  stock: { remaining: number; low: boolean; message: string | null } | null;
   foodTiming: FoodTiming;
   contraindications: string | null;
 };
@@ -42,6 +46,11 @@ type MedCardProps = {
   onCheckIn: (med: Medication, dose: Dose) => Promise<void>;
   onSkip: (med: Medication, dose: Dose) => Promise<void>;
   onSnooze: (med: Medication, dose: Dose, minutes: number) => Promise<void>;
+  onStock: (
+    med: Medication,
+    stock: number | null,
+    unitsPerDose: number
+  ) => Promise<void>;
   onUndo: (med: Medication, dose: Dose) => Promise<void>;
   onEdit?: (med: Medication) => void;
   onDelete?: (id: string) => void;
@@ -66,12 +75,14 @@ export function MedCard({
   onCheckIn,
   onSkip,
   onSnooze,
+  onStock,
   onUndo,
   onEdit,
   onDelete,
 }: MedCardProps) {
   const [loading, setLoading] = useState(false);
   const [snoozing, setSnoozing] = useState<string | null>(null);
+  const [editingStock, setEditingStock] = useState(false);
   const [warning, setWarning] = useState<string | null>(null);
 
   async function run(action: () => Promise<void>) {
@@ -219,7 +230,36 @@ export function MedCard({
           {warning}
         </p>
       )}
+      {med.stock && (
+        <p
+          className={
+            med.stock.low
+              ? "mt-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-800"
+              : "mt-2 text-sm text-muted"
+          }
+        >
+          残り {med.stock.remaining}
+          {med.stock.message && ` · ${med.stock.message}`}
+        </p>
+      )}
+      {editingStock && (
+        <StockEditor
+          remaining={med.stock?.remaining ?? null}
+          unitsPerDose={med.unitsPerDose}
+          onSave={(stock, perDose) => onStock(med, stock, perDose)}
+          onClose={() => setEditingStock(false)}
+        />
+      )}
       <div className="flex justify-end gap-2 mt-2">
+        {!med.ended && !editingStock && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setEditingStock(true)}
+          >
+            {med.stock ? "残数を変更" : "残数を数える"}
+          </Button>
+        )}
         {onEdit && (
           <Button variant="outline" size="sm" onClick={() => onEdit(med)}>
             編集

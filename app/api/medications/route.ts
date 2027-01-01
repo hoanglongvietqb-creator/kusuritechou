@@ -5,6 +5,8 @@ import { db } from "@/lib/db";
 import { doseSnoozes, medications, medLogs } from "@/lib/db/schema";
 import { medErrorMessage, medSchema } from "@/lib/med-schema";
 import { addDays, nextScheduledDate } from "@/lib/med-schedule";
+import { runOutMessage } from "@/lib/med-stock";
+import { getStockStatus, takenSinceCount } from "@/lib/stock-reminders";
 import { formatTokyo } from "@/lib/timezone";
 import {
   getDoseOccurrences,
@@ -18,7 +20,7 @@ export async function GET() {
   if ("error" in authResult) return authResult.error;
 
   const now = new Date();
-  const [list, logs, snoozes] = await Promise.all([
+  const [list, logs, snoozes, taken] = await Promise.all([
     db
       .select()
       .from(medications)
@@ -42,19 +44,29 @@ export async function GET() {
           gte(doseSnoozes.until, startOfYesterdayTokyo(now))
         )
       ),
+    takenSinceCount(authResult.userId),
   ]);
 
   const today = formatTokyo(now, "yyyy-MM-dd");
   return NextResponse.json(
     list.map((med) => {
       const { times, invalid } = normalizeScheduleTimes(med.scheduleTimes);
-      const doses = getVisibleDoses(
-        getDoseOccurrences(med, logs, now, snoozes),
-        med.createdAt,
-        now
+      const occurrences = getDoseOccurrences(med, logs, now, snoozes);
+      const doses = getVisibleDoses(occurrences, med.createdAt, now);
+      const stock = getStockStatus(
+        med,
+        taken.get(med.id) ?? 0,
+        occurrences,
+        today
       );
       return {
         ...med,
+        pastSchedules: undefined,
+        stock: stock && {
+          remaining: stock.remaining,
+          low: stock.low,
+          message: stock.runOut && runOutMessage(stock.runOut, today),
+        },
         scheduleTimes: times,
         hasInvalidTimes: invalid.length > 0 || times.length === 0,
         doses,

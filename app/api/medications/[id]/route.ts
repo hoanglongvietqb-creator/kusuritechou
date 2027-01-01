@@ -22,13 +22,39 @@ export async function PUT(
     );
   }
 
-  const [updated] = await db
-    .update(medications)
-    .set(parsed.data)
-    .where(
-      and(eq(medications.id, id), eq(medications.userId, authResult.userId))
-    )
-    .returning();
+  const mine = and(
+    eq(medications.id, id),
+    eq(medications.userId, authResult.userId)
+  );
+  const updated = await db.transaction(async (tx) => {
+    const [old] = await tx.select().from(medications).where(mine).for("update");
+    if (!old) return null;
+
+    const next = { ...old, ...parsed.data };
+    const scheduleOf = (m: typeof old) => ({
+      scheduleTimes: m.scheduleTimes,
+      startDate: m.startDate,
+      endDate: m.endDate,
+      weekdays: m.weekdays,
+      intervalDays: m.intervalDays,
+    });
+    const changed =
+      JSON.stringify(scheduleOf(old)) !== JSON.stringify(scheduleOf(next));
+    const [row] = await tx
+      .update(medications)
+      .set({
+        ...parsed.data,
+        ...(changed && {
+          pastSchedules: [
+            ...old.pastSchedules,
+            { ...scheduleOf(old), until: new Date().toISOString() },
+          ],
+        }),
+      })
+      .where(mine)
+      .returning();
+    return row;
+  });
 
   if (!updated) {
     return NextResponse.json({ error: "見つかりません" }, { status: 404 });

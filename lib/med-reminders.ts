@@ -33,12 +33,12 @@ export type ReminderToSend = {
   medName: string;
   slotDate: string;
   slotTime: string;
-  type: NotificationType;
+  type: Exclude<NotificationType, "low_stock">;
   /** Each channel sends once per bucket; push repeats more often than email. */
   bucketKey: Record<NotificationChannel, string>;
 };
 
-async function alreadySent(
+export async function alreadySent(
   userId: string,
   type: NotificationType,
   medicationId: string,
@@ -63,7 +63,7 @@ async function alreadySent(
   return !!row;
 }
 
-async function recordSent(
+export async function recordSent(
   userId: string,
   type: NotificationType,
   medicationId: string,
