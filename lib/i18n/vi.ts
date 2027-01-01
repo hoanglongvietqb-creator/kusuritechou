@@ -458,7 +458,7 @@ export const VI: Record<string, string> = {
     "Hôm nay không phải ngày uống (lần tới: {0})",
   "今日は飲む日ではありません": "Hôm nay không phải ngày uống",
   "{0} {1}を服用済みにする": "Ghi đã uống {0} ({1})",
-  "服用済みにする": "Đã uống",
+  "服用済みにする": "Ghi đã uống",
   "{0} {1}の記録を取り消す": "Hủy ghi nhận {0} ({1})",
   "{0}に再通知": "Nhắc lại lúc {0}",
   "{0} {1}をあとで通知": "Nhắc sau: {0} ({1})",
