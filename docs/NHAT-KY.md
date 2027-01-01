@@ -24,7 +24,7 @@ App lớn: trợ lý sống ở Nhật, cá nhân hóa theo từng account. Uố
 - [ ] **Bước 2b – Tìm quán bằng HotPepper:** chờ key, cần đọc điều khoản
 - [x] **Bước 3 – Đi lại và thời tiết:** nhập chuyến hay đi, nhắc giờ ra khỏi nhà, thời tiết
 - [ ] **Bước 4 – Khu vực và giờ tàu tự động (LÀM TIẾP Ở ĐÂY):** ngày đổ rác, cảnh báo thời tiết, chọn nguồn giờ tàu Kantō
-- [ ] **Gộp phần thuốc:** đã merge `main` a097ebf. Phiên "Kế hoạch tính năng app クスリ飲み手帳" dịch các trang thuốc, nước, ăn, bệnh viện, khẩn cấp, cài đặt rồi gửi patch
+- [x] **Gộp phần thuốc và dịch:** đã gộp `main` bbcc0a4 và bản dịch `feat/i18n-pages` 5473b09
 
 ## Đã làm
 
@@ -47,19 +47,21 @@ App lớn: trợ lý sống ở Nhật, cá nhân hóa theo từng account. Uố
   - Thời tiết từ Open-Meteo theo tỉnh (`lib/weather.ts`), nhắc mang ô khi khả năng mưa từ 50%. Gói miễn phí chỉ cho dùng **phi thương mại**; nếu kinh doanh app thì phải đổi.
   - Lưu ý bước 4: `jma.go.jp/bosai/warning/data/warning/130000.json` trả dữ liệu cũ (05/2026), không dùng được cho cảnh báo.
 
+- 2027-01-01: Gộp bản dịch các trang thuốc, nước, ăn, bệnh viện, khẩn cấp, cài đặt (phiên kia làm).
+  - Các trang này giữ chữ Nhật trong code: client `useTr()`, server `getTr(userId)`, bản dịch ở `lib/i18n/vi.ts`. Trang mới trong `components/life`, `components/profile` dùng `messages.ts`.
+  - `lib/i18n/translate.test.ts` báo lỗi khi có chữ Nhật chưa dịch.
+  - Đã mở 20 trang ở cả hai ngôn ngữ, và `/emergency` khi mất mạng.
+
 ## Dừng ở đây
 
-Bước 1, 2, 3 đã xong, đã commit, chưa push.
+Bước 1, 2, 3 và phần dịch đã xong, đã commit, chưa push.
 
 Mở lại để xem: `cd ~/Projects/kurashi-note && npm run build && AUTH_URL=http://localhost:3100 npx next start -p 3100`, rồi vào http://localhost:3100.
 
 Việc tiếp theo:
 
 1. Bước 4: khu vực và giờ tàu tự động.
-2. Dịch các trang còn tiếng Nhật. Đã thống nhất giao cho phiên "Kế hoạch tính năng app クスリ飲み手帳", **chưa bắt đầu**, chờ người dùng giao việc:
-   - Cần dịch: thuốc và lịch sử, nước, ăn, dinh dưỡng, bệnh viện, `/emergency` (phải giữ chạy được khi mất mạng và chưa đăng nhập), cài đặt, `PushSetup`, nhãn trong `BlisterSheet`, đổi/quên/đặt lại mật khẩu, `ai-report`, `ReportTabs`, nhãn giờ ăn trong API dashboard.
-   - Đã có hai ngôn ngữ, không sửa: `health`, `login`, `components/life`, `components/profile`, `ChatThread`, `BottomNav`, `AccountGuard`.
-   - Chữ mới để ở file riêng trong `lib/i18n/`, bàn giao bằng tên nhánh.
+2. Còn tiếng Nhật: email, chuyên khoa hiếm của bệnh viện, món mẫu 「バンフーコング」 (chưa rõ là món gì, hỏi người dùng).
 3. Trang web thật: phiên kia báo không kết nối được database, nghi do `DATABASE_URL` trên Vercel (chưa xác nhận). Các bước xử lý ở `docs/TIEN-DO.md` trên `main`.
 
 ## Cần bạn làm
@@ -71,7 +73,6 @@ Việc tiếp theo:
 
 ## Ghi chú
 
-- Các trang con thuốc, nước, ăn, cài đặt vẫn là tiếng Nhật; dịch khi gộp phần thuốc.
 - Thẻ Đi lại, Ăn uống, Khu vực hiện mở Google Maps hoặc Google tìm kiếm, chưa có dữ liệu riêng.
 - Chạy thử: `npm run dev`. Kiểm tra: `npm test`, `npx tsc --noEmit`, `npm run build`.
 - Tài khoản thử trên máy (database `kurashi_note`): `demo@example.com` / `kurashi-demo`.
