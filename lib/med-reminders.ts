@@ -87,7 +87,10 @@ export async function collectReminders(now = new Date()): Promise<ReminderToSend
 
   const [allMeds, allUsers, allLogs, allSnoozes] = await Promise.all([
     db.select().from(medications),
-    db.select({ id: users.id, email: users.email }).from(users),
+    db
+      .select({ id: users.id, email: users.email })
+      .from(users)
+      .where(eq(users.status, "active")),
     db
       .select()
       .from(medLogs)

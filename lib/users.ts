@@ -21,3 +21,16 @@ export async function findUserByEmail(email: string) {
     .limit(1);
   return user ?? null;
 }
+
+/**
+ * Admins are listed in ADMIN_EMAILS (comma separated), spelled exactly as
+ * registered: old sign-ups were not verified, so a look-alike that differs
+ * only by case must not become an admin.
+ */
+export function isAdminEmail(email: string): boolean {
+  return (process.env.ADMIN_EMAILS ?? "")
+    .split(",")
+    .map((e) => e.trim())
+    .filter(Boolean)
+    .includes(email);
+}

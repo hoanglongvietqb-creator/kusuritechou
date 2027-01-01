@@ -29,6 +29,8 @@ export default function LoginPage() {
       setError(
         res.code === "rate_limited"
           ? "ログインの試行回数が多すぎます。15分ほど待ってから、もう一度お試しください。"
+          : res.code === "account_disabled"
+            ? "このアカウントは現在無効です。管理者にご連絡ください。"
           : "メールまたはパスワードが正しくありません"
       );
       return;
@@ -74,10 +76,7 @@ export default function LoginPage() {
           </Button>
         </form>
         <p className="text-center text-sm text-muted mt-4">
-          アカウントをお持ちでない方は{" "}
-          <Link href="/register" className="text-violet-ai-dark underline">
-            新規登録
-          </Link>
+          アカウントの発行は管理者にご連絡ください
         </p>
       </Card>
     </div>

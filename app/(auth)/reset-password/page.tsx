@@ -6,6 +6,7 @@ import { Suspense, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardTitle } from "@/components/ui/card";
+import { MIN_PASSWORD_LENGTH } from "@/lib/passwords";
 
 function ResetPasswordForm() {
   const router = useRouter();
@@ -67,12 +68,14 @@ function ResetPasswordForm() {
       <CardTitle className="text-center mb-6">新しいパスワード</CardTitle>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="text-sm font-medium">新しいパスワード</label>
+          <label className="text-sm font-medium">
+            新しいパスワード（{MIN_PASSWORD_LENGTH}文字以上）
+          </label>
           <Input
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            minLength={6}
+            minLength={MIN_PASSWORD_LENGTH}
             required
           />
         </div>
@@ -82,7 +85,7 @@ function ResetPasswordForm() {
             type="password"
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
-            minLength={6}
+            minLength={MIN_PASSWORD_LENGTH}
             required
           />
         </div>

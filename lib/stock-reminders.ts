@@ -72,7 +72,9 @@ export async function processStockReminders(now = new Date()) {
     .select({ med: medications, email: users.email })
     .from(medications)
     .innerJoin(users, eq(medications.userId, users.id))
-    .where(isNotNull(medications.stockCount));
+    .where(
+      and(isNotNull(medications.stockCount), eq(users.status, "active"))
+    );
   if (rows.length === 0) return { stockSent: 0 };
 
   const [taken, logs] = await Promise.all([

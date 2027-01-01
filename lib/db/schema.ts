@@ -20,6 +20,12 @@ export const users = pgTable("users", {
   emailVerified: timestamp("email_verified", { mode: "date" }),
   image: text("image"),
   passwordHash: text("password_hash"),
+  status: text("status").$type<UserStatus>().notNull().default("active"),
+  /** Set while the account still has a password chosen by an admin. */
+  mustChangePassword: boolean("must_change_password").notNull().default(false),
+  /** Raised to end every session issued before. */
+  sessionVersion: integer("session_version").notNull().default(0),
+  lastLoginAt: timestamp("last_login_at", { mode: "date" }),
   createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
 });
 
@@ -375,6 +381,8 @@ export type AiPeriodReportResult = AiReportResult & {
   hydrationInsights?: { title: string; detail: string }[];
   dietInsights?: { title: string; detail: string }[];
 };
+
+export type UserStatus = "active" | "disabled";
 
 export type PastSchedule = {
   /** When it was replaced (ISO) */

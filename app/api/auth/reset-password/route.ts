@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
+import { newPasswordSchema } from "@/lib/passwords";
 import {
   deleteResetToken,
   findUserByResetToken,
@@ -11,7 +12,7 @@ import {
 
 const schema = z.object({
   token: z.string().min(1),
-  password: z.string().min(6),
+  password: newPasswordSchema,
 });
 
 export async function POST(req: Request) {
@@ -33,7 +34,11 @@ export async function POST(req: Request) {
     const passwordHash = await bcrypt.hash(parsed.data.password, 12);
     await db
       .update(users)
-      .set({ passwordHash })
+      .set({
+        passwordHash,
+        mustChangePassword: false,
+        sessionVersion: sql`${users.sessionVersion} + 1`,
+      })
       .where(eq(users.id, match.userId));
 
     await deleteResetToken(match.tokenId);

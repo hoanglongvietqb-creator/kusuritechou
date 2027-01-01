@@ -78,6 +78,7 @@ WHERE normalized_name = '' OR normalized_name IS NULL;
 | `DATABASE_URL` | Connection string Neon (bước 2) |
 | `AUTH_SECRET` | Chạy `openssl rand -base64 32` |
 | `AUTH_URL` | `https://ten-mien-cua-ban.vercel.app` (sửa sau khi có domain) |
+| `ADMIN_EMAILS` | Email của admin, cách nhau bằng dấu phẩy, viết **đúng như lúc đăng ký**. Chỉ admin tạo được tài khoản và bật/tắt 有効/無効 (**設定 → ユーザー管理**) |
 | `GEMINI_API_KEY` | Key từ https://aistudio.google.com/apikey |
 | `GEMINI_MODEL` | `gemini-2.5-flash` (model có vision + quota) |
 | `SMTP_HOST` | `smtp.gmail.com` (hoặc SMTP khác) |
@@ -157,7 +158,7 @@ Người dùng mở domain trên **điện thoại** → dùng như web app; có
 - [ ] `AUTH_URL` khớp domain production (có `https://`)  
 - [ ] Đã `db:push` + `db:seed` trên DB Neon  
 - [ ] `GEMINI_API_KEY` chỉ trong Vercel Env (không commit)  
-- [ ] Test: đăng ký, thuốc, nước, ăn, AI trên URL production  
+- [ ] Test: đăng nhập, thuốc, nước, ăn, AI trên URL production  
 
 ---
 

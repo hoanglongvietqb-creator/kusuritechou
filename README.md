@@ -45,7 +45,7 @@ npm run db:seed
 npm run dev
 ```
 
-http://localhost:3000 を開き、新規登録から利用開始してください。
+http://localhost:3000 を開き、ログインしてください。アカウントは `ADMIN_EMAILS` に設定した管理者が「設定 → ユーザー管理」で発行します。最初の管理者は `npm run user:create -- <メール>` で作成します。
 
 ## セキュリティ
 

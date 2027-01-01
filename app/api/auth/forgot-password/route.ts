@@ -39,7 +39,7 @@ export async function POST(req: Request) {
     }
 
     const user = await findUserByEmail(email);
-    if (user?.passwordHash) {
+    if (user?.passwordHash && user.status === "active") {
       const token = await createPasswordResetToken(user.id);
       await sendPasswordResetEmail(user.email, token);
     }

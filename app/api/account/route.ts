@@ -9,6 +9,14 @@ import { allowPasswordCheck } from "@/lib/login-limit";
 
 const schema = z.object({ password: z.string().min(1) });
 
+export async function GET() {
+  const authResult = await requireUser({ allowPasswordChange: true });
+  if ("error" in authResult) return authResult.error;
+
+  const { email, isAdmin, mustChangePassword } = authResult;
+  return NextResponse.json({ email, isAdmin, mustChangePassword });
+}
+
 /** Permanently deletes the account; every user-owned table cascades. */
 export async function DELETE(req: Request) {
   const authResult = await requireUser();

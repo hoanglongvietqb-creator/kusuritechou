@@ -1,7 +1,10 @@
 import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
+import { eq } from "drizzle-orm";
 import { authConfig } from "@/auth.config";
+import { getDb } from "@/lib/db";
+import { users } from "@/lib/db/schema";
 import { allowLoginAttempt, clearLoginAttempts } from "@/lib/login-limit";
 import { findUserByEmail } from "@/lib/users";
 
@@ -16,6 +19,10 @@ if (authUrl) {
 
 class TooManyAttempts extends CredentialsSignin {
   code = "rate_limited";
+}
+
+class AccountDisabled extends CredentialsSignin {
+  code = "account_disabled";
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -44,11 +51,19 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (!valid) return null;
 
         await clearLoginAttempts(email, ip);
+        // Only said to someone who knows the password.
+        if (user.status !== "active") throw new AccountDisabled();
+
+        await getDb()
+          .update(users)
+          .set({ lastLoginAt: new Date() })
+          .where(eq(users.id, user.id));
 
         return {
           id: user.id,
           email: user.email,
           name: user.name,
+          sessionVersion: user.sessionVersion,
         };
       },
     }),

@@ -2,15 +2,15 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useSession } from "next-auth/react";
-import { Bell, ChevronRight } from "lucide-react";
+import { Bell, ChevronRight, Users } from "lucide-react";
+import { useAccount } from "@/components/AccountGuard";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { signOutDevice } from "@/lib/sign-out";
 
 export default function SettingsPage() {
-  const { data: session } = useSession();
+  const account = useAccount();
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [password, setPassword] = useState("");
@@ -69,11 +69,27 @@ export default function SettingsPage() {
         </Card>
       </Link>
 
+      {account?.isAdmin && (
+        <Link href="/settings/users" className="block">
+          <Card className="flex items-center gap-3">
+            <Users className="h-5 w-5 text-rose-med-dark" aria-hidden />
+            <span className="flex-1 text-sm font-medium">ユーザー管理</span>
+            <ChevronRight className="h-4 w-4 text-muted" aria-hidden />
+          </Card>
+        </Link>
+      )}
+
       <Card className="space-y-3">
         <h2 className="font-semibold">アカウント</h2>
-        {session?.user?.email && (
-          <p className="text-sm text-muted break-all">{session.user.email}</p>
+        {account && (
+          <p className="text-sm text-muted break-all">{account.email}</p>
         )}
+        <Link
+          href="/change-password"
+          className="block text-sm text-rose-med-dark underline"
+        >
+          パスワードを変更
+        </Link>
         <Button
           variant="outline"
           className="w-full"
