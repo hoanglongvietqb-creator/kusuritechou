@@ -9,7 +9,7 @@ import {
   type EmergencyContact,
 } from "@/lib/emergency";
 
-export const metadata: Metadata = { title: "緊急の電話番号｜クスリ飲み手帳" };
+export const metadata: Metadata = { title: "緊急の電話番号｜くらしノート" };
 
 function Source({ contact }: { contact: EmergencyContact }) {
   return (

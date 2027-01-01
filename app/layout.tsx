@@ -3,13 +3,13 @@ import { Providers } from "./providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "クスリ飲み手帳",
-  description: "服薬・水分・食事を記録する健康管理アプリ",
+  title: "くらしノート",
+  description: "移動・食事・学習・健康をまとめる、自分用の生活ノート",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "クスリ飲み手帳",
+    title: "くらしノート",
   },
 };
 

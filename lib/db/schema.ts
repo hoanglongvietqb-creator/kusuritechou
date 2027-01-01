@@ -12,6 +12,7 @@ import {
   boolean,
 } from "drizzle-orm/pg-core";
 import type { AdapterAccountType } from "next-auth/adapters";
+import type { Locale, ModuleId, Prefecture } from "../profile";
 
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -70,6 +71,28 @@ export const verificationTokens = pgTable(
   },
   (vt) => [primaryKey({ columns: [vt.identifier, vt.token] })]
 );
+
+/** What the app is personalised by; see lib/profile.ts. */
+export const userProfiles = pgTable("user_profiles", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  locale: text("locale").$type<Locale>().notNull().default("ja"),
+  prefecture: text("prefecture").$type<Prefecture>(),
+  city: text("city"),
+  homeStation: text("home_station"),
+  workStation: text("work_station"),
+  leaveHomeAt: text("leave_home_at"),
+  likes: jsonb("likes").$type<string[]>().notNull().default([]),
+  avoids: jsonb("avoids").$type<string[]>().notNull().default([]),
+  skills: jsonb("skills").$type<string[]>().notNull().default([]),
+  /** Cards on the home screen, in order. */
+  modules: jsonb("modules").$type<ModuleId[]>().notNull().default([]),
+  /** Things the assistant was told to remember. */
+  notes: jsonb("notes").$type<string[]>().notNull().default([]),
+  onboardedAt: timestamp("onboarded_at", { mode: "date" }),
+  updatedAt: timestamp("updated_at", { mode: "date" }).defaultNow().notNull(),
+});
 
 export const medications = pgTable("medications", {
   id: uuid("id").primaryKey().defaultRandom(),

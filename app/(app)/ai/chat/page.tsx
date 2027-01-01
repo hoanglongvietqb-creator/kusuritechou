@@ -1,17 +1,13 @@
-import Link from "next/link";
+"use client";
+
 import { ChatThread } from "@/components/ai/ChatThread";
+import { useLocale } from "@/lib/i18n/LocaleProvider";
 
 export default function ChatPage() {
+  const { t } = useLocale();
   return (
     <div className="space-y-4">
-      <div>
-        <Link href="/ai" className="text-sm text-violet-ai-dark">
-          ← AIメニュー
-        </Link>
-        <h1 className="text-2xl font-bold text-violet-ai-dark mt-2">
-          AI相談チャット
-        </h1>
-      </div>
+      <h1 className="text-2xl font-bold">{t.chat.title}</h1>
       <ChatThread />
     </div>
   );

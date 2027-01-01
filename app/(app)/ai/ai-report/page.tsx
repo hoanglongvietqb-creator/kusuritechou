@@ -69,8 +69,8 @@ export default function AiReportPage() {
   return (
     <div className="space-y-6">
       <div>
-        <Link href="/ai" className="text-sm text-violet-ai-dark">
-          ← AIメニュー
+        <Link href="/health" className="text-sm text-violet-ai-dark">
+          ← 健康
         </Link>
         <h1 className="text-2xl font-bold text-violet-ai-dark mt-2">
           AI栄養レポート

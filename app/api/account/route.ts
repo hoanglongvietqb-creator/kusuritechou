@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/api-auth";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { allowPasswordCheck } from "@/lib/login-limit";
+import { findProfile } from "@/lib/profile-store";
 
 const schema = z.object({ password: z.string().min(1) });
 
@@ -13,8 +14,15 @@ export async function GET() {
   const authResult = await requireUser({ allowPasswordChange: true });
   if ("error" in authResult) return authResult.error;
 
-  const { email, isAdmin, mustChangePassword } = authResult;
-  return NextResponse.json({ email, isAdmin, mustChangePassword });
+  const { userId, email, isAdmin, mustChangePassword } = authResult;
+  const profile = await findProfile(userId);
+  return NextResponse.json({
+    email,
+    isAdmin,
+    mustChangePassword,
+    locale: profile?.locale ?? null,
+    onboarded: profile?.onboarded ?? false,
+  });
 }
 
 /** Permanently deletes the account; every user-owned table cascades. */

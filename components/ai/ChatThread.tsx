@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { AI_DISCLAIMER } from "@/lib/constants";
+import { useLocale } from "@/lib/i18n/LocaleProvider";
 
 type Message = {
   id?: string;
@@ -15,13 +15,28 @@ export function ChatThread() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  // Sending waits for the history, which would otherwise replace the new message.
+  const [ready, setReady] = useState(false);
+  const { t } = useLocale();
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    let current = true;
+    // Other screens hand over a question; it is sent only when the person does.
+    const question = new URLSearchParams(window.location.search).get("q");
+    if (question) setInput(question.slice(0, 2000));
     fetch("/api/ai/chat")
-      .then((r) => r.json())
-      .then((data: Message[]) => setMessages(data))
-      .catch(() => {});
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data: Message[]) => {
+        if (current) setMessages(data);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (current) setReady(true);
+      });
+    return () => {
+      current = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -29,7 +44,7 @@ export function ChatThread() {
   }, [messages]);
 
   async function send() {
-    if (!input.trim() || loading) return;
+    if (!input.trim() || loading || !ready) return;
     const userMsg = input.trim();
     setInput("");
     setMessages((m) => [...m, { role: "user", content: userMsg }]);
@@ -46,13 +61,18 @@ export function ChatThread() {
       });
 
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.error ?? "送信に失敗しました");
+        throw new Error(
+          res.status === 429
+            ? t.chat.limited
+            : res.status === 503
+              ? t.chat.unavailable
+              : t.chat.failed
+        );
       }
 
       const reader = res.body?.getReader();
       const decoder = new TextDecoder();
-      if (!reader) throw new Error("ストリームを開けません");
+      if (!reader) throw new Error(t.chat.failed);
 
       while (true) {
         const { done, value } = await reader.read();
@@ -65,11 +85,14 @@ export function ChatThread() {
         });
       }
     } catch (e) {
+      // A dropped connection has only a technical message.
+      const failure =
+        e instanceof Error && !(e instanceof TypeError) ? e.message : t.chat.failed;
       setMessages((m) => {
         const copy = [...m];
         copy[copy.length - 1] = {
           role: "assistant",
-          content: e instanceof Error ? e.message : "エラーが発生しました",
+          content: failure,
         };
         return copy;
       });
@@ -83,7 +106,7 @@ export function ChatThread() {
       <div className="flex-1 overflow-y-auto space-y-3 pb-4">
         {messages.length === 0 && (
           <p className="text-sm text-muted text-center py-8">
-            健康・食事・服薬について何でもご質問ください
+            {t.chat.empty}
           </p>
         )}
         {messages.map((m, i) => (
@@ -92,7 +115,7 @@ export function ChatThread() {
             className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
           >
             <div
-              className={`max-w-[85%] rounded-2xl px-4 py-2 text-sm ${
+              className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-2 text-sm ${
                 m.role === "user"
                   ? "bg-violet-ai-dark text-white"
                   : "bg-slate-100 text-foreground"
@@ -104,17 +127,17 @@ export function ChatThread() {
         ))}
         <div ref={bottomRef} />
       </div>
-      <p className="text-[10px] text-muted mb-2">{AI_DISCLAIMER}</p>
+      <p className="text-[10px] text-muted mb-2">{t.chat.disclaimer}</p>
       <div className="flex gap-2">
         <Input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="メッセージを入力..."
-          onKeyDown={(e) => e.key === "Enter" && send()}
+          placeholder={t.chat.placeholder}
+          onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && send()}
           disabled={loading}
         />
-        <Button variant="violet" onClick={send} disabled={loading}>
-          送信
+        <Button variant="violet" className="shrink-0" onClick={send} disabled={loading || !ready}>
+          {t.chat.send}
         </Button>
       </div>
     </div>

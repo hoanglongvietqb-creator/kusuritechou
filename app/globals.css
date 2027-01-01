@@ -22,6 +22,12 @@
     @apply font-display;
   }
 
+  /* The Japanese fonts lack some Vietnamese letters, which would mix two fonts. */
+  :lang(vi) :is(h1, h2, h3, .font-display),
+  :lang(vi) body {
+    font-family: system-ui, "Helvetica Neue", "Noto Sans", "Hiragino Sans", sans-serif;
+  }
+
   :focus-visible {
     @apply outline outline-2 outline-offset-2 outline-foreground;
   }

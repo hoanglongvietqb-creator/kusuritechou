@@ -3,7 +3,8 @@ import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { requireUser } from "@/lib/api-auth";
 import { buildDaySummary } from "@/lib/day-summary";
-import { streamText } from "@/lib/gemini";
+import { streamAssistant } from "@/lib/assistant";
+import { getProfile } from "@/lib/profile-store";
 import { checkChatRateLimit } from "@/lib/rate-limit";
 import { db } from "@/lib/db";
 import { chatMessages } from "@/lib/db/schema";
@@ -12,9 +13,8 @@ const schema = z.object({
   message: z.string().min(1).max(2000),
 });
 
-const SYSTEM = `あなたは親切な健康・栄養アドバイザーです。日本語で簡潔に回答してください。
-医学的診断や処方は行わず、一般的な情報と生活習慣のアドバイスに留めてください。
-緊急の症状には医療機関への受診を勧めてください。`;
+/** Enough for a short lesson or follow-up question. */
+const HISTORY_LENGTH = 12;
 
 export async function POST(req: Request) {
   const authResult = await requireUser();
@@ -41,8 +41,17 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "入力が無効です" }, { status: 400 });
   }
 
-  const summary = await buildDaySummary(authResult.userId);
   const userMessage = parsed.data.message;
+  const [summary, profile, recent] = await Promise.all([
+    buildDaySummary(authResult.userId),
+    getProfile(authResult.userId),
+    db
+      .select({ role: chatMessages.role, content: chatMessages.content })
+      .from(chatMessages)
+      .where(eq(chatMessages.userId, authResult.userId))
+      .orderBy(desc(chatMessages.createdAt))
+      .limit(HISTORY_LENGTH),
+  ]);
 
   await db.insert(chatMessages).values({
     userId: authResult.userId,
@@ -50,19 +59,24 @@ export async function POST(req: Request) {
     content: userMessage,
   });
 
-  const prompt = `【ユーザーの本日の概要】\n${summary.text}\n\n【質問】\n${userMessage}`;
-
   const encoder = new TextEncoder();
   let fullReply = "";
 
   const stream = new ReadableStream({
     async start(controller) {
       try {
-        const chunks = await streamText(prompt, SYSTEM);
+        const chunks = streamAssistant({
+          userId: authResult.userId,
+          profile,
+          history: recent.reverse().filter((m) => m.content),
+          message: userMessage,
+          healthSummary: summary.text,
+        });
         for await (const text of chunks) {
           fullReply += text;
           controller.enqueue(encoder.encode(text));
         }
+        if (!fullReply) throw new Error("Empty reply");
         await db.insert(chatMessages).values({
           userId: authResult.userId,
           role: "assistant",

@@ -55,8 +55,8 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <Link href="/" className="text-sm text-muted">
-          ← ホーム
+        <Link href="/me" className="text-sm text-muted">
+          ← 自分
         </Link>
         <h1 className="text-2xl font-bold mt-2">設定</h1>
       </div>

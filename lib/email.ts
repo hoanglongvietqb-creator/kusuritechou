@@ -18,7 +18,7 @@ function getTransporter() {
 }
 
 function getFromAddress() {
-  return process.env.EMAIL_FROM ?? "クスリ飲み手帳 <noreply@localhost>";
+  return process.env.EMAIL_FROM ?? "くらしノート <noreply@localhost>";
 }
 
 function getAuthUrl() {
@@ -46,8 +46,8 @@ export async function sendMedicationReminderEmail(
 
   const isPre = data.type === "pre_dose";
   const subject = isPre
-    ? `【クスリ飲み手帳】${data.slotTime}の服薬予定（5分前）`
-    : `【クスリ飲み手帳】服薬の記録をお願いします`;
+    ? `【くらしノート】${data.slotTime}の服薬予定（5分前）`
+    : `【くらしノート】服薬の記録をお願いします`;
   const text = isPre
     ? `${data.medName} の服用予定（${data.slotTime}）まであと約5分です。\n\n記録はこちら: ${medsUrl}`
     : `${data.medName}（${data.slotTime}）の服用がまだ記録されていません。\n\n今すぐ記録: ${medsUrl}`;
@@ -69,7 +69,7 @@ export async function sendLowStockEmail(
   await getTransporter().sendMail({
     from: getFromAddress(),
     to,
-    subject: "【クスリ飲み手帳】お薬が残り少なくなっています",
+    subject: "【くらしノート】お薬が残り少なくなっています",
     text: `${data.medName} — ${data.message}。\n\n早めに受診や薬局での受け取りをご検討ください。\n残数の確認: ${medsUrl}`,
   });
 }
@@ -81,7 +81,7 @@ export async function sendPasswordResetEmail(to: string, token: string) {
   await transporter.sendMail({
     from: getFromAddress(),
     to,
-    subject: "【クスリ飲み手帳】パスワード再設定",
+    subject: "【くらしノート】パスワード再設定",
     text: `パスワード再設定のリクエストを受け付けました。
 
 以下のリンクから新しいパスワードを設定してください（1時間有効）:

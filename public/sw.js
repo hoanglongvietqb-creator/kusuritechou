@@ -51,7 +51,7 @@ self.addEventListener("fetch", (event) => {
 });
 
 self.addEventListener("push", (event) => {
-  let data = { title: "クスリ飲み手帳", body: "", url: "/" };
+  let data = { title: "くらしノート", body: "", url: "/" };
   try {
     data = { ...data, ...event.data?.json() };
   } catch {

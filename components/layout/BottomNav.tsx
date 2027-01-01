@@ -2,28 +2,49 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Pill, Droplets, UtensilsCrossed, Sparkles } from "lucide-react";
+import { CircleUser, Compass, HeartPulse, Home, Sparkles } from "lucide-react";
+import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { cn } from "@/lib/utils";
 
 const navItems = [
-  { href: "/", label: "ホーム", icon: Home },
-  { href: "/medications", label: "服薬", icon: Pill, color: "text-rose-med-dark" },
-  { href: "/hydration", label: "水分", icon: Droplets, color: "text-water-dark" },
-  { href: "/diet", label: "食事", icon: UtensilsCrossed, color: "text-emerald-nut-dark" },
-  { href: "/ai", label: "AI", icon: Sparkles, color: "text-violet-ai-dark" },
-];
+  { key: "today", href: "/", icon: Home },
+  { key: "life", href: "/life", icon: Compass, color: "text-water-dark" },
+  {
+    key: "health",
+    href: "/health",
+    // These keep their own addresses, which notifications link to.
+    also: ["/medications", "/hydration", "/diet", "/nutrition", "/hospitals", "/ai/ai-report"],
+    icon: HeartPulse,
+    color: "text-rose-med-dark",
+  },
+  { key: "ai", href: "/ai/chat", icon: Sparkles, color: "text-violet-ai-dark" },
+  {
+    key: "me",
+    href: "/me",
+    also: ["/settings"],
+    icon: CircleUser,
+    color: "text-emerald-nut-dark",
+  },
+] as const;
+
+const isUnder = (path: string, base: string) =>
+  path === base || path.startsWith(`${base}/`);
 
 export function BottomNav() {
   const pathname = usePathname();
+  const { t } = useLocale();
 
   return (
     <nav className="print:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-surface-elevated/95 backdrop-blur safe-bottom">
       <div className="mx-auto flex max-w-md items-center justify-around px-2 py-2">
-        {navItems.map(({ href, label, icon: Icon, color }) => {
+        {navItems.map((item) => {
+          const { key, href, icon: Icon } = item;
           const active =
             href === "/"
               ? pathname === "/"
-              : pathname === href || pathname.startsWith(`${href}/`);
+              : isUnder(pathname, href) ||
+                ("also" in item && item.also.some((p) => isUnder(pathname, p)));
+          const color = "color" in item ? item.color : undefined;
           return (
             <Link
               key={href}
@@ -46,7 +67,7 @@ export function BottomNav() {
                   aria-hidden
                 />
               </span>
-              <span>{label}</span>
+              <span>{t.nav[key]}</span>
             </Link>
           );
         })}

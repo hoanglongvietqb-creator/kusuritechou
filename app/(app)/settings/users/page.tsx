@@ -155,7 +155,7 @@ export default function UsersPage() {
               onClick={() =>
                 navigator.clipboard
                   .writeText(
-                    `クスリ飲み手帳\n${window.location.origin}/login\nID: ${issued.email}\n初期パスワード: ${issued.password}\n※はじめてのログインで変更してください`
+                    `くらしノート\n${window.location.origin}/login\nID: ${issued.email}\n初期パスワード: ${issued.password}\n※はじめてのログインで変更してください`
                   )
                   .then(() => setCopied(true))
                   .catch(() => setError("コピーできませんでした"))

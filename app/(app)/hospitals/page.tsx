@@ -185,8 +185,8 @@ export default function HospitalsPage() {
   return (
     <div className="space-y-5">
       <div>
-        <Link href="/" className="text-sm text-muted">
-          ← ホーム
+        <Link href="/health" className="text-sm text-muted">
+          ← 健康
         </Link>
         <h1 className="mt-2 text-2xl font-bold">近くの病院</h1>
       </div>

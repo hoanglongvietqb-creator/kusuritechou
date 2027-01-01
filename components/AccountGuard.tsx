@@ -1,9 +1,17 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
+import { useLocale } from "@/lib/i18n/LocaleProvider";
+import type { Locale } from "@/lib/profile";
 import { signOutDevice } from "@/lib/sign-out";
 
-type Account = { email: string; isAdmin: boolean };
+type Account = {
+  email: string;
+  isAdmin: boolean;
+  /** Null until the person has chosen one. */
+  locale: Locale | null;
+  onboarded: boolean;
+};
 
 const AccountContext = createContext<Account | null>(null);
 
@@ -16,6 +24,7 @@ export const useAccount = () => useContext(AccountContext);
 export function AccountGuard({ children }: { children: React.ReactNode }) {
   const [account, setAccount] = useState<Account | null>(null);
   const [failed, setFailed] = useState(false);
+  const { t, setLocale } = useLocale();
 
   useEffect(() => {
     async function check() {
@@ -31,6 +40,7 @@ export function AccountGuard({ children }: { children: React.ReactNode }) {
           window.location.replace("/change-password");
           return;
         }
+        if (data.locale) setLocale(data.locale);
         setAccount(data);
         setFailed(false);
       } catch {
@@ -43,14 +53,12 @@ export function AccountGuard({ children }: { children: React.ReactNode }) {
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
-  }, []);
+  }, [setLocale]);
 
   if (!account) {
     return (
       <p className="text-muted text-center py-12">
-        {failed
-          ? "接続できませんでした。通信状況を確認して、開き直してください。"
-          : "読み込み中..."}
+        {failed ? t.loadFailed : t.loading}
       </p>
     );
   }

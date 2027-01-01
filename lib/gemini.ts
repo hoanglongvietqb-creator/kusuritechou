@@ -1,5 +1,10 @@
 import "server-only";
-import { GoogleGenAI } from "@google/genai";
+import {
+  GoogleGenAI,
+  type Content,
+  type FunctionDeclaration,
+  type Part,
+} from "@google/genai";
 
 let client: GoogleGenAI | null = null;
 
@@ -44,25 +49,68 @@ export async function generateText(prompt: string, systemInstruction?: string) {
   }
 }
 
-export async function streamText(
+export async function generateJson(
   prompt: string,
-  systemInstruction?: string
-): Promise<AsyncIterable<string>> {
-  const ai = getClient();
-  const stream = await ai.models.generateContentStream({
+  systemInstruction: string
+): Promise<unknown> {
+  const response = await getClient().models.generateContent({
     model: getGeminiModel(),
     contents: prompt,
-    config: systemInstruction ? { systemInstruction } : undefined,
+    config: { systemInstruction, responseMimeType: "application/json" },
   });
+  return JSON.parse(response.text ?? "");
+}
 
-  async function* chunks() {
+const MAX_TOOL_ROUNDS = 3;
+
+/** Streams the reply, running the tools the model asks for along the way. */
+export async function* streamWithTools(options: {
+  contents: Content[];
+  systemInstruction: string;
+  tools: FunctionDeclaration[];
+  runTool: (
+    name: string,
+    args: Record<string, unknown>
+  ) => Promise<Record<string, unknown>>;
+}): AsyncGenerator<string> {
+  const contents = [...options.contents];
+  for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
+    const stream = await getClient().models.generateContentStream({
+      model: getGeminiModel(),
+      contents,
+      config: {
+        systemInstruction: options.systemInstruction,
+        // The last round has no tools, so it has to end in an answer.
+        tools:
+          round < MAX_TOOL_ROUNDS
+            ? [{ functionDeclarations: options.tools }]
+            : undefined,
+      },
+    });
+    // Sent back unchanged: newer models sign their parts and check them.
+    const parts: Part[] = [];
     for await (const chunk of stream) {
-      const text = chunk.text;
-      if (text) yield text;
+      for (const part of chunk.candidates?.[0]?.content?.parts ?? []) {
+        parts.push(part);
+        if (part.text && !part.thought) yield part.text;
+      }
     }
-  }
+    const calls = parts.flatMap((p) => (p.functionCall ? [p.functionCall] : []));
+    if (calls.length === 0) return;
 
-  return chunks();
+    const responses: Part[] = [];
+    for (const call of calls) {
+      const name = call.name ?? "";
+      responses.push({
+        functionResponse: {
+          id: call.id,
+          name,
+          response: await options.runTool(name, call.args ?? {}),
+        },
+      });
+    }
+    contents.push({ role: "model", parts }, { role: "user", parts: responses });
+  }
 }
 
 export type MealImageAnalysis = {

@@ -1,0 +1,228 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  BookOpen,
+  ExternalLink,
+  MapPin,
+  TrainFront,
+  UtensilsCrossed,
+  type LucideIcon,
+} from "lucide-react";
+import { useLocale } from "@/lib/i18n/LocaleProvider";
+import {
+  mapsSearchUrl,
+  minutesUntil,
+  PREFECTURE_LABEL,
+  stationName,
+  tagLabel,
+  transitUrl,
+  webSearchUrl,
+  type ModuleId,
+  type Profile,
+} from "@/lib/profile";
+import { formatTokyo } from "@/lib/timezone";
+import { cn } from "@/lib/utils";
+
+export type LifeModule = Exclude<ModuleId, "health">;
+
+const LOOK: Record<LifeModule, { icon: LucideIcon; color: string }> = {
+  transit: { icon: TrainFront, color: "text-water-dark" },
+  dining: { icon: UtensilsCrossed, color: "text-emerald-nut-dark" },
+  skills: { icon: BookOpen, color: "text-violet-ai-dark" },
+  area: { icon: MapPin, color: "text-rose-med-dark" },
+};
+
+const pill =
+  "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border px-4 text-sm font-medium transition active:scale-[0.97]";
+
+const askUrl = (question: string) => `/ai/chat?${new URLSearchParams({ q: question })}`;
+
+function Out({
+  href,
+  strong,
+  children,
+}: {
+  href: string;
+  strong?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cn(pill, strong && "border-foreground bg-foreground text-white")}
+    >
+      {children}
+      <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
+    </a>
+  );
+}
+
+function Missing({ text }: { text: string }) {
+  const { t } = useLocale();
+  return (
+    <>
+      <p className="text-sm text-muted">{text}</p>
+      <Link href="/me" className={cn(pill, "mt-3")}>
+        {t.addInfo}
+      </Link>
+    </>
+  );
+}
+
+function Transit({ profile }: { profile: Profile }) {
+  const { t } = useLocale();
+  const [now, setNow] = useState(() => formatTokyo(new Date(), "HH:mm"));
+  useEffect(() => {
+    const timer = setInterval(() => setNow(formatTokyo(new Date(), "HH:mm")), 15_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const { homeStation: home, workStation: work, leaveHomeAt } = profile;
+  if (!home || !work) return <Missing text={t.transit.missing} />;
+  const left = leaveHomeAt ? minutesUntil(now, leaveHomeAt) : null;
+  const morning = now < "12:00";
+  const trips = [
+    { label: t.transit.toWork, href: transitUrl(home, work) },
+    { label: t.transit.toHome, href: transitUrl(work, home) },
+  ];
+  return (
+    <>
+      <p className="text-lg font-bold">
+        {home} ⇄ {work}
+      </p>
+      {leaveHomeAt && (
+        <p className="text-sm">
+          {left !== null ? t.transit.leaveIn(left) : t.transit.leaveAt(leaveHomeAt)}
+        </p>
+      )}
+      <div className="mt-3 flex flex-wrap gap-2">
+        {(morning ? trips : trips.reverse()).map((trip, i) => (
+          <Out key={trip.label} href={trip.href} strong={i === 0}>
+            {trip.label}
+          </Out>
+        ))}
+      </div>
+      <p className="mt-2 text-xs text-muted">{t.transit.note}</p>
+    </>
+  );
+}
+
+function Dining({ profile }: { profile: Profile }) {
+  const { t, locale } = useLocale();
+  const prefecture = profile.prefecture ? PREFECTURE_LABEL[profile.prefecture].ja : "";
+  const places = [profile.homeStation, profile.workStation]
+    .filter((s): s is string => !!s)
+    .map((s) => ({ name: s, query: stationName(s) }));
+  if (places.length === 0 && (profile.city || prefecture)) {
+    places.push({
+      name: profile.city ?? PREFECTURE_LABEL[profile.prefecture!][locale],
+      query: `${prefecture} ${profile.city ?? ""}`.trim(),
+    });
+  }
+  if (places.length === 0) return <Missing text={t.dining.missing} />;
+  // Japanese names find more places on the map than translated ones.
+  const foods = profile.likes.length > 0 ? profile.likes.slice(0, 4) : [null];
+  return (
+    <>
+      {places.map((place) => (
+        <div key={place.name} className="mb-3">
+          <p className="text-sm">{t.dining.near(place.name)}</p>
+          <div className="mt-1.5 flex flex-wrap gap-2">
+            {foods.map((food) => (
+              <Out
+                key={food ?? ""}
+                href={mapsSearchUrl(
+                  `${food ? tagLabel("likes", food, "ja") : "レストラン"} ${place.query}`
+                )}
+              >
+                {food ? tagLabel("likes", food, locale) : t.dining.any}
+              </Out>
+            ))}
+          </div>
+        </div>
+      ))}
+      <Link href={askUrl(t.dining.suggestPrompt)} className={pill}>
+        {t.dining.suggest}
+      </Link>
+      {profile.avoids.length > 0 && (
+        <p className="mt-2 text-xs text-muted">
+          {t.dining.avoid(
+            profile.avoids.map((a) => tagLabel("avoids", a, locale)).join(", ")
+          )}
+        </p>
+      )}
+    </>
+  );
+}
+
+function Skills({ profile }: { profile: Profile }) {
+  const { t, locale } = useLocale();
+  if (profile.skills.length === 0) return <Missing text={t.skills.missing} />;
+  return (
+    <ul className="divide-y divide-border">
+      {profile.skills.map((skill) => {
+        const name = tagLabel("skills", skill, locale);
+        return (
+          <li key={skill} className="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
+            <span className="min-w-0 flex-1 break-words font-medium">{name}</span>
+            <Link href={askUrl(t.skills.prompt(name))} className={cn(pill, "shrink-0")}>
+              {t.skills.start}
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Area({ profile }: { profile: Profile }) {
+  const { t, locale } = useLocale();
+  if (!profile.city) return <Missing text={t.area.missing} />;
+  const prefecture = profile.prefecture;
+  const place = `${prefecture ? PREFECTURE_LABEL[prefecture].ja : ""} ${profile.city}`.trim();
+  return (
+    <>
+      <p className="text-lg font-bold">
+        {prefecture && locale === "ja" ? PREFECTURE_LABEL[prefecture].ja : ""}
+        {profile.city}
+        {prefecture && locale === "vi" ? `, ${PREFECTURE_LABEL[prefecture].vi}` : ""}
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Out href={webSearchUrl(`${place} ごみ 収集日 カレンダー`)}>{t.area.garbage}</Out>
+        <Out href={webSearchUrl(`${place} 役所 外国人相談 窓口`)}>{t.area.office}</Out>
+      </div>
+    </>
+  );
+}
+
+const BODY: Record<LifeModule, React.ComponentType<{ profile: Profile }>> = {
+  transit: Transit,
+  dining: Dining,
+  skills: Skills,
+  area: Area,
+};
+
+export function ModuleCard({ id, profile }: { id: LifeModule; profile: Profile }) {
+  const { t } = useLocale();
+  const { icon: Icon, color } = LOOK[id];
+  const Body = BODY[id];
+  return (
+    <section
+      aria-labelledby={`module-${id}`}
+      className="rounded-2xl border border-border bg-surface-elevated p-4"
+    >
+      <h2
+        id={`module-${id}`}
+        className={cn("mb-2 flex items-center gap-2 text-sm font-bold", color)}
+      >
+        <Icon className="h-5 w-5" aria-hidden />
+        {t.modules[id]}
+      </h2>
+      <Body profile={profile} />
+    </section>
+  );
+}

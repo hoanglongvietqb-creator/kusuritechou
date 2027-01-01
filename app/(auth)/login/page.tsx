@@ -1,15 +1,18 @@
 "use client";
 
 import { signIn } from "next-auth/react";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardTitle } from "@/components/ui/card";
+import { useLocale } from "@/lib/i18n/LocaleProvider";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { t } = useLocale();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -28,10 +31,10 @@ export default function LoginPage() {
     if (res?.error) {
       setError(
         res.code === "rate_limited"
-          ? "ログインの試行回数が多すぎます。15分ほど待ってから、もう一度お試しください。"
+          ? t.login.limited
           : res.code === "account_disabled"
-            ? "このアカウントは現在無効です。管理者にご連絡ください。"
-          : "メールまたはパスワードが正しくありません"
+            ? t.login.disabled
+          : t.login.wrong
       );
       return;
     }
@@ -41,11 +44,14 @@ export default function LoginPage() {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-4">
+      <div className="mb-4 flex justify-center">
+        <LanguageSwitch />
+      </div>
       <Card className="p-6">
-        <CardTitle className="text-center mb-6">クスリ飲み手帳</CardTitle>
+        <CardTitle className="text-center mb-6">{t.appName}</CardTitle>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="text-sm font-medium">メール</label>
+            <label className="text-sm font-medium">{t.login.email}</label>
             <Input
               type="email"
               value={email}
@@ -55,12 +61,12 @@ export default function LoginPage() {
           </div>
           <div>
             <div className="flex items-center justify-between">
-              <label className="text-sm font-medium">パスワード</label>
+              <label className="text-sm font-medium">{t.login.password}</label>
               <Link
                 href="/forgot-password"
                 className="text-xs text-violet-ai-dark underline"
               >
-                お忘れですか？
+                {t.login.forgot}
               </Link>
             </div>
             <Input
@@ -72,18 +78,18 @@ export default function LoginPage() {
           </div>
           {error && <p className="text-sm text-red-600">{error}</p>}
           <Button type="submit" className="w-full" disabled={loading}>
-            ログイン
+            {t.login.submit}
           </Button>
         </form>
         <p className="text-center text-sm text-muted mt-4">
-          アカウントの発行は管理者にご連絡ください
+          {t.login.noAccount}
         </p>
       </Card>
       <Link
         href="/emergency"
         className="mt-4 flex min-h-12 items-center justify-center rounded-full border border-alarm text-sm font-medium text-alarm"
       >
-        緊急の電話番号
+        {t.home.emergency}
       </Link>
     </div>
   );
