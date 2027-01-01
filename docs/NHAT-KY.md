@@ -41,6 +41,21 @@ App lớn: trợ lý sống ở Nhật, cá nhân hóa theo từng account. Uố
   - `/life/dining`: sổ quán ăn (bảng `saved_places`), chấm sao, mở bản đồ. `/life/skills`: đánh dấu đã luyện, chuỗi ngày (bảng `skill_practices`).
   - Trợ lý đọc được sổ quán ăn và tiến độ học để gợi ý.
 
+## Dừng ở đây (2027-01-01, máy hết pin)
+
+Bước 1 và 2 đã xong, đã commit, chưa push. Bước 3 chưa bắt đầu, không có code dở dang.
+
+Mở lại để xem: `cd ~/Projects/kurashi-note && npm run build && AUTH_URL=http://localhost:3100 npx next start -p 3100`, rồi vào http://localhost:3100.
+
+Việc tiếp theo:
+
+1. Bước 3: đi lại và thời tiết.
+2. Dịch các trang còn tiếng Nhật. Đã thống nhất giao cho phiên "Kế hoạch tính năng app クスリ飲み手帳", **chưa bắt đầu**, chờ người dùng giao việc:
+   - Cần dịch: thuốc và lịch sử, nước, ăn, dinh dưỡng, bệnh viện, `/emergency` (phải giữ chạy được khi mất mạng và chưa đăng nhập), cài đặt, `PushSetup`, nhãn trong `BlisterSheet`, đổi/quên/đặt lại mật khẩu, `ai-report`, `ReportTabs`, nhãn giờ ăn trong API dashboard.
+   - Đã có hai ngôn ngữ, không sửa: `health`, `login`, `components/life`, `components/profile`, `ChatThread`, `BottomNav`, `AccountGuard`.
+   - Chữ mới để ở file riêng trong `lib/i18n/`, bàn giao bằng tên nhánh.
+3. Trang web thật: phiên kia báo không kết nối được database, nghi do `DATABASE_URL` trên Vercel (chưa xác nhận). Các bước xử lý ở `docs/TIEN-DO.md` trên `main`.
+
 ## Cần bạn làm
 
 - [ ] Điền `GEMINI_API_KEY` vào `.env` để trợ lý hoạt động.
