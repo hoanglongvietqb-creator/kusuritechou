@@ -94,6 +94,33 @@ export const userProfiles = pgTable("user_profiles", {
   updatedAt: timestamp("updated_at", { mode: "date" }).defaultNow().notNull(),
 });
 
+/** One row per skill and day practised. */
+export const skillPractices = pgTable(
+  "skill_practices",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    skill: text("skill").notNull(),
+    day: date("day", { mode: "string" }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.skill, t.day] })]
+);
+
+/** Restaurants the person wrote down. */
+export const savedPlaces = pgTable("saved_places", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  area: text("area"),
+  note: text("note"),
+  /** 1 to 5 once visited; null while it is only a wish. */
+  rating: integer("rating"),
+  createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+});
+
 export const medications = pgTable("medications", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: uuid("user_id")

@@ -3,6 +3,7 @@ import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { requireUser } from "@/lib/api-auth";
 import { buildDaySummary } from "@/lib/day-summary";
+import { buildLifeSummary } from "@/lib/life-store";
 import { streamAssistant } from "@/lib/assistant";
 import { getProfile } from "@/lib/profile-store";
 import { checkChatRateLimit } from "@/lib/rate-limit";
@@ -42,8 +43,9 @@ export async function POST(req: Request) {
   }
 
   const userMessage = parsed.data.message;
-  const [summary, profile, recent] = await Promise.all([
+  const [summary, life, profile, recent] = await Promise.all([
     buildDaySummary(authResult.userId),
+    buildLifeSummary(authResult.userId),
     getProfile(authResult.userId),
     db
       .select({ role: chatMessages.role, content: chatMessages.content })
@@ -71,6 +73,7 @@ export async function POST(req: Request) {
           history: recent.reverse().filter((m) => m.content),
           message: userMessage,
           healthSummary: summary.text,
+          lifeSummary: life,
         });
         for await (const text of chunks) {
           fullReply += text;

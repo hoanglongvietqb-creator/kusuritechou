@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   BookOpen,
+  ChevronRight,
   ExternalLink,
   MapPin,
   TrainFront,
@@ -23,6 +24,7 @@ import {
   type Profile,
 } from "@/lib/profile";
 import { formatTokyo } from "@/lib/timezone";
+import { useSkillProgress } from "@/lib/use-skill-progress";
 import { cn } from "@/lib/utils";
 
 export type LifeModule = Exclude<ModuleId, "health">;
@@ -37,7 +39,7 @@ const LOOK: Record<LifeModule, { icon: LucideIcon; color: string }> = {
 const pill =
   "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border px-4 text-sm font-medium transition active:scale-[0.97]";
 
-const askUrl = (question: string) => `/ai/chat?${new URLSearchParams({ q: question })}`;
+export const askUrl = (question: string) => `/ai/chat?${new URLSearchParams({ q: question })}`;
 
 function Out({
   href,
@@ -145,9 +147,14 @@ function Dining({ profile }: { profile: Profile }) {
           </div>
         </div>
       ))}
-      <Link href={askUrl(t.dining.suggestPrompt)} className={pill}>
-        {t.dining.suggest}
-      </Link>
+      <div className="flex flex-wrap gap-2">
+        <Link href="/life/dining" className={pill}>
+          {t.dining.saved}
+        </Link>
+        <Link href={askUrl(t.dining.suggestPrompt)} className={pill}>
+          {t.dining.suggest}
+        </Link>
+      </div>
       {profile.avoids.length > 0 && (
         <p className="mt-2 text-xs text-muted">
           {t.dining.avoid(
@@ -161,21 +168,20 @@ function Dining({ profile }: { profile: Profile }) {
 
 function Skills({ profile }: { profile: Profile }) {
   const { t, locale } = useLocale();
+  const { progress } = useSkillProgress();
   if (profile.skills.length === 0) return <Missing text={t.skills.missing} />;
   return (
-    <ul className="divide-y divide-border">
-      {profile.skills.map((skill) => {
-        const name = tagLabel("skills", skill, locale);
-        return (
-          <li key={skill} className="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
-            <span className="min-w-0 flex-1 break-words font-medium">{name}</span>
-            <Link href={askUrl(t.skills.prompt(name))} className={cn(pill, "shrink-0")}>
-              {t.skills.start}
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
+    <Link href="/life/skills" className="flex items-center gap-3">
+      <span className="min-w-0 flex-1">
+        <span className="block text-lg font-bold">
+          {progress ? t.skills.streak(progress.streak) : t.loading}
+        </span>
+        <span className="block break-words text-sm">
+          {profile.skills.map((s) => tagLabel("skills", s, locale)).join(", ")}
+        </span>
+      </span>
+      <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+    </Link>
   );
 }
 

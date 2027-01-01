@@ -15,15 +15,16 @@ App lớn: trợ lý sống ở Nhật, cá nhân hóa theo từng account. Uố
 
 - Thư mục: `~/Projects/kurashi-note` (clone riêng, KHÔNG để trong `~/Documents` vì iCloud làm chậm và gây lỗi đọc file), nhánh `feat/kurashi-note`, tách từ `main` 59b7b89
 - Database local riêng: `kurashi_note`
-- Phần thuốc do phiên khác làm ở `~/Documents/クスリ飲み手帳`. Khi cần thì merge `main` vào nhánh này. Không sửa thư mục bên đó.
+- Phần thuốc do phiên khác làm ở `~/Projects/kusuritechou`. Khi cần thì merge `main` vào nhánh này. Không sửa thư mục bên đó.
 
 ## Các bước
 
 - [x] **Bước 1 – Khung app:** hồ sơ cá nhân, agent hỏi ban đầu, trang Hôm nay, menu mới, chuyển thuốc vào Sức khỏe
-- [ ] **Bước 2 – Ăn uống và Kỹ năng (LÀM TIẾP Ở ĐÂY):** quán ăn (HotPepper, cần đăng ký key và đọc điều khoản), bài học 10 phút/ngày, chuỗi ngày học
-- [ ] **Bước 3 – Đi lại và thời tiết:** nhập chuyến hay đi, nhắc giờ ra khỏi nhà
+- [x] **Bước 2 – Ăn uống và Kỹ năng:** sổ quán ăn, luyện 10 phút/ngày, chuỗi ngày học
+- [ ] **Bước 2b – Tìm quán bằng HotPepper:** chờ key, cần đọc điều khoản
+- [ ] **Bước 3 – Đi lại và thời tiết (LÀM TIẾP Ở ĐÂY):** nhập chuyến hay đi, nhắc giờ ra khỏi nhà
 - [ ] **Bước 4 – Khu vực và giờ tàu tự động:** ngày đổ rác, cảnh báo thời tiết, chọn nguồn giờ tàu Kantō
-- [ ] **Gộp phần thuốc:** merge bản mới nhất từ `main`, dịch các trang thuốc, nước, ăn sang tiếng Việt
+- [ ] **Gộp phần thuốc:** đã merge `main` a097ebf. Phiên "Kế hoạch tính năng app クスリ飲み手帳" dịch các trang thuốc, nước, ăn, bệnh viện, khẩn cấp, cài đặt rồi gửi patch
 
 ## Đã làm
 
@@ -36,12 +37,15 @@ App lớn: trợ lý sống ở Nhật, cá nhân hóa theo từng account. Uố
   - Còn cữ thuốc chưa ghi thì thẻ Sức khỏe luôn lên đầu trang Hôm nay, kể cả khi đã tắt.
   - Chữ hai ngôn ngữ nằm ở `lib/i18n/messages.ts`.
   - Đã kiểm tra bằng trình duyệt với AI **giả**; chưa thử với Gemini thật vì `.env` chưa có key.
+- 2027-01-01: Xong bước 2.
+  - `/life/dining`: sổ quán ăn (bảng `saved_places`), chấm sao, mở bản đồ. `/life/skills`: đánh dấu đã luyện, chuỗi ngày (bảng `skill_practices`).
+  - Trợ lý đọc được sổ quán ăn và tiến độ học để gợi ý.
 
 ## Cần bạn làm
 
 - [ ] Điền `GEMINI_API_KEY` vào `.env` để trợ lý hoạt động.
 - [ ] Trên Vercel: thêm `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET` rồi Redeploy. Thiếu chúng sẽ báo 「プッシュ通知はサーバーで未設定です」. Cách tạo: `docs/DEPLOY.md`.
-- [ ] Trước khi đưa nhánh này lên production: chạy `npm run db:push` trên Neon (có bảng mới `user_profiles`).
+- [ ] Trước khi đưa nhánh này lên production: tạo các bảng mới trên Neon bằng SQL (xem cuối file này). `.env` trên máy trỏ vào database local nên `db:push` không tới Neon.
 - [ ] Đăng ký key HotPepper cho bước 2.
 
 ## Ghi chú
@@ -49,3 +53,44 @@ App lớn: trợ lý sống ở Nhật, cá nhân hóa theo từng account. Uố
 - Các trang con thuốc, nước, ăn, cài đặt vẫn là tiếng Nhật; dịch khi gộp phần thuốc.
 - Thẻ Đi lại, Ăn uống, Khu vực hiện mở Google Maps hoặc Google tìm kiếm, chưa có dữ liệu riêng.
 - Chạy thử: `npm run dev`. Kiểm tra: `npm test`, `npx tsc --noEmit`, `npm run build`.
+- Tài khoản thử trên máy (database `kurashi_note`): `demo@example.com` / `kurashi-demo`.
+
+## SQL cho Neon
+
+Dán vào Neon SQL Editor **trước khi** merge nhánh này vào `main`. Chạy lại nhiều lần không sao.
+
+```sql
+CREATE TABLE IF NOT EXISTS user_profiles (
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  locale text NOT NULL DEFAULT 'ja',
+  prefecture text,
+  city text,
+  home_station text,
+  work_station text,
+  leave_home_at text,
+  likes jsonb NOT NULL DEFAULT '[]',
+  avoids jsonb NOT NULL DEFAULT '[]',
+  skills jsonb NOT NULL DEFAULT '[]',
+  modules jsonb NOT NULL DEFAULT '[]',
+  notes jsonb NOT NULL DEFAULT '[]',
+  onboarded_at timestamp,
+  updated_at timestamp NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS skill_practices (
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  skill text NOT NULL,
+  day date NOT NULL,
+  PRIMARY KEY (user_id, skill, day)
+);
+
+CREATE TABLE IF NOT EXISTS saved_places (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name text NOT NULL,
+  area text,
+  note text,
+  rating integer,
+  created_at timestamp NOT NULL DEFAULT now()
+);
+```
