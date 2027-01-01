@@ -64,9 +64,13 @@ App lớn: trợ lý sống ở Nhật, cá nhân hóa theo từng account. Uố
 
 - 2027-01-01: Đã gộp `feat/area` (20eb6c8) vào `feat/kurashi-note`. Mở lại trang tàu, khu vực, Hôm nay bằng trình duyệt đều ổn; cảnh báo khớp dữ liệu gốc của 気象庁 ở cả 7 tỉnh. Bảng `garbage_days` đã tạo ở database `kurashi_note`.
 
+- 2027-01-01: Đã đưa くらしノート lên `main` (f856013, phiên kia push theo yêu cầu người dùng). **Push lên `main` là lên trang thật ngay**, chỉ push khi người dùng yêu cầu.
+  - Bảng mới tự tạo khi deploy: `scripts/tables.sql`, chạy bởi `scripts/create-tables.ts` (`npm run db:tables`, trong `vercel.json`). Thêm bảng thì thêm `CREATE TABLE IF NOT EXISTS` vào `tables.sql` và tên bảng vào `NEWER_TABLES` ở `app/api/health/route.ts`. `tables.sql` chỉ được thêm, không sửa hay xóa.
+  - `/api/health` trả `database`, `missing` (bảng thiếu), `push`, `cron`.
+
 ## Dừng ở đây
 
-Bước 1, 2, 3, 4a và phần dịch đã xong, đã commit, chưa push.
+Bước 1, 2, 3, 4a và phần dịch đã xong, đã lên `main`. Kế hoạch tiếp theo ở `docs/KE-HOACH.md`, đang chờ người dùng duyệt.
 
 Mở lại để xem: `cd ~/Projects/kurashi-note && npm run build && AUTH_URL=http://localhost:3100 npx next start -p 3100`, rồi vào http://localhost:3100.
 
@@ -87,8 +91,8 @@ Việc tiếp theo:
   - Giới hạn gói miễn phí: 15 yêu cầu/phút cho cả app; tin nhắn có ghi nhớ tốn 2 yêu cầu.
   - Còn tồn tại: khi người dùng gửi nguyên một câu tiếng Nhật để sửa, lời giải thích đôi khi vẫn là tiếng Nhật (lần thử cuối: 1/5 cả câu trả lời, 1/5 một phần).
   - Gói miễn phí của Gemini cho Google dùng nội dung gửi lên để cải thiện sản phẩm; trợ lý có gửi kèm thông tin thuốc và sức khỏe.
-- [ ] Trên Vercel: thêm `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET` rồi Redeploy. Thiếu chúng sẽ báo 「プッシュ通知はサーバーで未設定です」. Cách tạo: `docs/DEPLOY.md`.
-- [ ] Trước khi đưa nhánh này lên production: tạo các bảng mới trên Neon bằng SQL (xem cuối file này). `.env` trên máy trỏ vào database local nên `db:push` không tới Neon.
+- [x] Trên Vercel: `VAPID_*` và `CRON_SECRET` đã đặt (theo phiên kia).
+- [x] Các bảng mới trên Neon: tự tạo khi deploy, không cần chạy SQL bằng tay.
 - [ ] Đăng ký key HotPepper cho bước 2.
 
 ## Ghi chú
@@ -99,64 +103,4 @@ Việc tiếp theo:
 
 ## SQL cho Neon
 
-Dán vào Neon SQL Editor **trước khi** merge nhánh này vào `main`. Chạy lại nhiều lần không sao.
-
-```sql
-CREATE TABLE IF NOT EXISTS user_profiles (
-  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-  locale text NOT NULL DEFAULT 'ja',
-  prefecture text,
-  city text,
-  home_station text,
-  work_station text,
-  leave_home_at text,
-  likes jsonb NOT NULL DEFAULT '[]',
-  avoids jsonb NOT NULL DEFAULT '[]',
-  skills jsonb NOT NULL DEFAULT '[]',
-  modules jsonb NOT NULL DEFAULT '[]',
-  notes jsonb NOT NULL DEFAULT '[]',
-  onboarded_at timestamp,
-  updated_at timestamp NOT NULL DEFAULT now()
-);
-
-CREATE TABLE IF NOT EXISTS skill_practices (
-  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  skill text NOT NULL,
-  day date NOT NULL,
-  PRIMARY KEY (user_id, skill, day)
-);
-
-CREATE TABLE IF NOT EXISTS saved_trips (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  from_station text NOT NULL,
-  to_station text NOT NULL,
-  train_at text NOT NULL,
-  walk_minutes integer NOT NULL,
-  weekdays jsonb NOT NULL,
-  remind boolean NOT NULL DEFAULT true,
-  reminded_for date,
-  created_at timestamp NOT NULL DEFAULT now()
-);
-
-CREATE TABLE IF NOT EXISTS garbage_days (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  kind text NOT NULL,
-  weekdays jsonb NOT NULL,
-  weeks jsonb NOT NULL DEFAULT '[]',
-  remind boolean NOT NULL DEFAULT true,
-  reminded_for date,
-  created_at timestamp NOT NULL DEFAULT now()
-);
-
-CREATE TABLE IF NOT EXISTS saved_places (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  name text NOT NULL,
-  area text,
-  note text,
-  rating integer,
-  created_at timestamp NOT NULL DEFAULT now()
-);
-```
+Đã chuyển vào `scripts/tables.sql`, tự chạy khi deploy.
