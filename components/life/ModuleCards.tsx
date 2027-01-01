@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   BookOpen,
@@ -23,8 +22,8 @@ import {
   type ModuleId,
   type Profile,
 } from "@/lib/profile";
-import { formatTokyo } from "@/lib/timezone";
 import { useSkillProgress } from "@/lib/use-skill-progress";
+import { upcoming, useTokyoNow, useTrips } from "@/lib/use-trips";
 import { cn } from "@/lib/utils";
 
 export type LifeModule = Exclude<ModuleId, "health">;
@@ -77,36 +76,56 @@ function Missing({ text }: { text: string }) {
 
 function Transit({ profile }: { profile: Profile }) {
   const { t } = useLocale();
-  const [now, setNow] = useState(() => formatTokyo(new Date(), "HH:mm"));
-  useEffect(() => {
-    const timer = setInterval(() => setNow(formatTokyo(new Date(), "HH:mm")), 15_000);
-    return () => clearInterval(timer);
-  }, []);
+  const now = useTokyoNow();
+  const { trips } = useTrips();
 
   const { homeStation: home, workStation: work, leaveHomeAt } = profile;
-  if (!home || !work) return <Missing text={t.transit.missing} />;
-  const left = leaveHomeAt ? minutesUntil(now, leaveHomeAt) : null;
-  const morning = now < "12:00";
-  const trips = [
-    { label: t.transit.toWork, href: transitUrl(home, work) },
-    { label: t.transit.toHome, href: transitUrl(work, home) },
-  ];
+  const next = trips && upcoming(trips, now)[0];
+  if (!next && (!home || !work)) return <Missing text={t.transit.missing} />;
+
+  const left = leaveHomeAt ? minutesUntil(now.time, leaveHomeAt) : null;
+  const links = next
+    ? [
+        {
+          label: `${next.trip.from} → ${next.trip.to}`,
+          href: transitUrl(next.trip.from, next.trip.to),
+        },
+      ]
+    : [
+        { label: t.transit.toWork, href: transitUrl(home!, work!) },
+        { label: t.transit.toHome, href: transitUrl(work!, home!) },
+      ];
+  // Without a saved train, the way home is the likelier one after noon.
+  if (now.time >= "12:00") links.reverse();
   return (
     <>
-      <p className="text-lg font-bold">
-        {home} ⇄ {work}
+      <p className="break-words text-lg font-bold">
+        {next
+          ? `${next.trip.trainAt} ${next.trip.from} → ${next.trip.to}`
+          : `${home} ⇄ ${work}`}
       </p>
-      {leaveHomeAt && (
+      {next ? (
         <p className="text-sm">
-          {left !== null ? t.transit.leaveIn(left) : t.transit.leaveAt(leaveHomeAt)}
+          {next.leave.minutes < 12 * 60
+            ? t.transit.leaveIn(next.leave.minutes)
+            : t.transit.leaveAt(next.leave.time)}
         </p>
+      ) : (
+        leaveHomeAt && (
+          <p className="text-sm">
+            {left !== null ? t.transit.leaveIn(left) : t.transit.leaveAt(leaveHomeAt)}
+          </p>
+        )
       )}
       <div className="mt-3 flex flex-wrap gap-2">
-        {(morning ? trips : trips.reverse()).map((trip, i) => (
-          <Out key={trip.label} href={trip.href} strong={i === 0}>
-            {trip.label}
+        {links.map((link, i) => (
+          <Out key={link.label} href={link.href} strong={i === 0}>
+            {next ? t.dining.map : link.label}
           </Out>
         ))}
+        <Link href="/life/transit" className={pill}>
+          {t.transit.trips}
+        </Link>
       </div>
       <p className="mt-2 text-xs text-muted">{t.transit.note}</p>
     </>

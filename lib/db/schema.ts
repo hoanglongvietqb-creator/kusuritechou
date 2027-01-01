@@ -107,6 +107,23 @@ export const skillPractices = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.skill, t.day] })]
 );
 
+/** Trains the person usually takes; see lib/trips.ts. */
+export const savedTrips = pgTable("saved_trips", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  from: text("from_station").notNull(),
+  to: text("to_station").notNull(),
+  trainAt: text("train_at").notNull(),
+  walkMinutes: integer("walk_minutes").notNull(),
+  weekdays: jsonb("weekdays").$type<number[]>().notNull(),
+  remind: boolean("remind").notNull().default(true),
+  /** The day of leaving that was last announced. */
+  remindedFor: date("reminded_for", { mode: "string" }),
+  createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+});
+
 /** Restaurants the person wrote down. */
 export const savedPlaces = pgTable("saved_places", {
   id: uuid("id").primaryKey().defaultRandom(),

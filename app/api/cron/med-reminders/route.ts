@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { processMedicationReminders } from "@/lib/med-reminders";
 import { processStockReminders } from "@/lib/stock-reminders";
+import { processTripReminders } from "@/lib/trip-reminders";
 
 export async function GET(req: Request) {
   const authHeader = req.headers.get("authorization");
@@ -13,7 +14,12 @@ export async function GET(req: Request) {
   try {
     const result = await processMedicationReminders();
     const stock = await processStockReminders();
-    return NextResponse.json({ ok: true, ...result, ...stock });
+    // Last and on its own: a problem here must not look like missed medicine.
+    const trips = await processTripReminders().catch((e) => {
+      console.error("cron/trips", e);
+      return { tripsSent: 0 };
+    });
+    return NextResponse.json({ ok: true, ...result, ...stock, ...trips });
   } catch (e) {
     console.error("cron/med-reminders", e);
     return NextResponse.json({ error: "Failed" }, { status: 500 });
