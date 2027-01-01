@@ -1,6 +1,8 @@
 import "server-only";
 import { Type, type Content, type FunctionDeclaration } from "@google/genai";
 import { generateJson, streamWithTools } from "@/lib/gemini";
+import { GUIDE_IDS, guideIndex, openGuide } from "@/lib/guide/assistant";
+import { guideLinks, splitGuideLinks } from "@/lib/guide/links";
 import { MESSAGES, type Messages } from "@/lib/i18n/messages";
 import {
   cleanDraft,
@@ -65,6 +67,7 @@ Trả lời ngắn gọn bằng tiếng Việt, câu văn bình thường, khôn
 - Về quán ăn, chỉ được nói điều ghi trong sổ quán ăn. Không đoán nguyên liệu, mùi vị, giờ mở cửa. Tuyệt đối không nói "không có …", "ăn được" hay "hợp với bạn"; với người có thứ không ăn được, luôn dặn hỏi lại quán về nguyên liệu và nêu đủ mọi thứ họ không ăn được.
 - Khi hỏi về đi ăn ngoài, nếu có quán phù hợp trong sổ quán ăn thì nêu trước.
 - Không chẩn đoán hay kê đơn. Muốn đổi liều hoặc cách uống thuốc thì phải hỏi bác sĩ hoặc dược sĩ. Triệu chứng khẩn cấp: khuyên gọi 119 hoặc đi khám.
+- Khi hỏi về thủ tục, giấy tờ, visa, thuế, lương hưu, bảo hiểm, nhà ở, rác, xe đạp, bằng lái, thiên tai, lừa đảo: luôn gọi read_guide để đọc bài phù hợp trong Sổ tay trước khi trả lời, kể cả khi bạn nghĩ mình đã biết. Trả lời đúng câu hỏi theo bài đó, giữ nguyên số tiền, thời hạn, số điện thoại. Điều không có trong bài thì nói là sổ tay không có và chỉ nơi để hỏi; không tự thêm số tiền, thời hạn, điều luật. Không viết đường link, app tự gắn link bài.
 ${LESSON.vi}
 - Chỉ gọi update_profile khi chính người dùng cho biết nơi ở, ga, sở thích, mục tiêu… của mình hoặc nhờ ghi nhớ, rồi nói ngắn gọn đã nhớ điều gì. Không ghi nhớ tên bệnh, thuốc, số giấy tờ, mật khẩu.
 - Bạn không xóa được, cũng không đăng ký được thuốc hay thông báo. Sửa hoặc xóa ga, nơi ở, sở thích, điều đã nhớ: màn hình "${t.nav.me}". Thuốc: màn hình "${t.nav.health}".`;
@@ -76,6 +79,7 @@ const promptJa: Prompt = (t) => `あなたは「くらしノート」の生活�
 - お店について言えるのは「お店ノート」に書いてあることだけです。材料・味・営業時間を推測しないでください。特に「〜は入っていない」「食べられる」「あなたに合う」とは決して言わず、食べないものがある人には、その全部を挙げて、お店で材料を確認するよう必ず伝えてください。
 - 外食の相談では、合うものがあれば「お店ノート」のお店を先に挙げてください。
 - 医学的な診断や処方はしません。薬の量や飲み方の変更は医師・薬剤師に相談するよう伝えてください。緊急の症状には119番や受診を勧めてください。
+- 手続き・書類・在留資格・税金・年金・保険・住まい・ごみ・自転車・運転免許・災害・詐欺について聞かれたら、知っていると思っても必ず先に read_guide で手帳の合うページを読み、それに沿って質問に答えてください。金額・期限・電話番号はそのまま伝えてください。ページにないことは、手帳にはないと言って聞ける場所を案内し、金額・期限・法律を自分で足さないでください。リンクは書かないでください。アプリが付けます。
 ${LESSON.ja}
 - 本人が自分の住まい・駅・好み・目標などを伝えた、または「覚えて」と頼んだときだけ update_profile を呼び、何を覚えたか一言で伝えてください。病名や薬、番号・パスワードなどは覚えないでください。
 - 削除や薬・通知の登録はできません。駅・住まい・好み・覚えたことの変更や削除は「${t.nav.me}」画面、薬は「${t.nav.health}」画面を案内してください。`;
@@ -92,6 +96,17 @@ const MESSAGE_INTRO: Record<Locale, string> = {
   ja: "利用者のメッセージ:",
   vi: "Tin nhắn của người dùng (có thể là bài làm bằng tiếng Nhật; lời sửa và lời nhắn vẫn viết bằng tiếng Việt):",
 };
+
+const ANSWER_IN: Record<Locale, string> = {
+  ja: "返答の言語: 日本語（学習の例文は学ぶ言語でよい）",
+  vi: "Ngôn ngữ trả lời: tiếng Việt (chỉ ví dụ trong bài học là ngoại ngữ). Thông tin dưới đây ghi bằng tiếng Nhật, khi dùng thì nói lại bằng tiếng Việt.",
+};
+
+/** A message only in Japanese, such as an exercise, pulls the answer into Japanese. */
+const framed = (message: string, locale: Locale) =>
+  locale === "vi" && /[ぁ-んァ-ヶ]/.test(message) && !/[a-zà-ỹ]/i.test(message)
+    ? `Mình viết bằng tiếng Nhật: 「${message}」\nHãy trả lời hoặc sửa câu này cho mình bằng tiếng Việt.`
+    : message;
 
 const FINAL_CHECK: Record<Locale, string> = {
   ja: "説明・質問・添削は必ず日本語で書く。pork や nuts のような内部の英語キーは使わず、日本語の言葉にする。",
@@ -120,7 +135,26 @@ const UPDATE_PROFILE: FunctionDeclaration = {
   },
 };
 
-export function streamAssistant(options: {
+const readGuide = (locale: Locale): FunctionDeclaration => ({
+  name: "read_guide",
+  description: {
+    ja: "「日本の暮らし手帳」のページを読む。学習の依頼には使わない。",
+    vi: "Đọc bài trong Sổ tay sống ở Nhật. Không dùng khi người dùng muốn học tiếng Nhật.",
+  }[locale],
+  parameters: {
+    type: Type.OBJECT,
+    required: ["pages"],
+    properties: {
+      pages: {
+        type: Type.ARRAY,
+        description: "1 to 3 page ids",
+        items: { type: Type.STRING, enum: GUIDE_IDS },
+      },
+    },
+  },
+});
+
+export async function* streamAssistant(options: {
   userId: string;
   profile: Profile;
   history: { role: "user" | "assistant"; content: string }[];
@@ -134,16 +168,17 @@ export function streamAssistant(options: {
   const contents: Content[] = [
     ...history.map((m) => ({
       role: m.role === "user" ? "user" : "model",
-      parts: [{ text: m.content }],
+      parts: [{ text: m.role === "user" ? m.content : splitGuideLinks(m.content).text }],
     })),
-    { role: "user", parts: [{ text: MESSAGE_INTRO[profile.locale] }, { text: message }, { text: REMINDER[profile.locale] }] },
+    { role: "user", parts: [{ text: MESSAGE_INTRO[profile.locale] }, { text: framed(message, profile.locale) }, { text: REMINDER[profile.locale] }] },
   ];
 
-  return streamWithTools({
+  const opened = new Map<string, string>();
+  yield* streamWithTools({
     contents,
     systemInstruction: `${SYSTEM_PROMPT[profile.locale](MESSAGES[profile.locale])}
 
-返答の言語: ${LANGUAGE[profile.locale]}（学習の例文は学ぶ言語でよい）
+${ANSWER_IN[profile.locale]}
 現在: ${formatTokyo(new Date(), "yyyy-MM-dd HH:mm")} (日本時間)
 
 【プロフィール】
@@ -155,10 +190,21 @@ ${lifeSummary}
 【本日の健康記録】
 ${healthSummary}
 
+【read_guide】
+${guideIndex(profile.locale)}
+
 【最後に確認】
 ${FINAL_CHECK[profile.locale]}`,
-    tools: [UPDATE_PROFILE],
-    async runTool(_name, args) {
+    tools: [UPDATE_PROFILE, readGuide(profile.locale)],
+    async runTool(name, args) {
+      if (name === "read_guide") {
+        const found = openGuide(args.pages, profile.locale);
+        for (const page of found) opened.set(page.id, page.title);
+        return {
+          pages: found.map((page) => page.text),
+          reminder: REMINDER[profile.locale],
+        };
+      }
       const patch = mergeLearned(profile, args);
       if (Object.keys(patch).length === 0) return { saved: false };
       await saveProfile(userId, patch);
@@ -166,4 +212,7 @@ ${FINAL_CHECK[profile.locale]}`,
       return { saved: true, reminder: REMINDER[profile.locale] };
     },
   });
+  if (opened.size > 0) {
+    yield guideLinks([...opened].map(([id, title]) => ({ id, title })));
+  }
 }

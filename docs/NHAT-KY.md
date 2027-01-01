@@ -75,12 +75,16 @@ App lớn: trợ lý sống ở Nhật, cá nhân hóa theo từng account. Uố
   - Giới hạn 30 lượt đọc/giờ mỗi người. Khuôn JSON của Gemini không nhận `maxItems` (lỗi "too many states").
   - Đã thử bằng ảnh mẫu tự tạo; **chưa thử ảnh chụp thật** bằng điện thoại.
 
-- 2027-01-02: Xong phần 2, **Sổ tay sống ở Nhật** (`/life/guide`, phiên kia làm, bfc8444), đã gộp vào `feat/kurashi-note`, **chưa push**.
+- 2027-01-02: Xong phần 2, **Sổ tay sống ở Nhật** (`/life/guide`, phiên kia làm, bfc8444), đã lên trang thật.
   - 18 bài, 6 danh sách việc theo tình huống. Nội dung ở `lib/guide/`, mỗi bài có link nguồn; ngày kiểm tra là `CHECKED_ON`.
   - Đừng đổi id việc cần làm: id được lưu trong bảng `guide_checks`.
   - **Cần xem lại:** bài `address` ghi nộp đơn qua Mynaportal đang tạm ngừng (ngày 1/1/2027); sửa khi dịch vụ mở lại.
   - moj.go.jp chặn đọc tự động, nên phần xuất nhập cảnh lấy từ luật trên e-Gov và trang của Tokyo, các đại học. Đã tra lại lệ phí visa mới và mức phạt bán tài khoản, đều khớp.
-  - Trợ lý AI chưa đọc sổ tay; nên cho dùng `searchArticles` (`lib/guide/search.ts`).
+- 2027-01-02: **Trợ lý đọc sổ tay**, trên máy, **chưa push**. AI thấy danh sách tên bài và tự mở bài bằng `read_guide` (`lib/guide/assistant.ts`); app gắn link bài dưới câu trả lời (`lib/guide/links.ts`), AI không tự viết link.
+  - Câu hỏi có đọc sổ tay tốn 2 yêu cầu Gemini.
+  - `npm test` trước đây bỏ sót `lib/guide/*.test.ts`; giờ chạy mọi `lib/*/*.test.ts` (82 bài).
+  - Còn tồn tại: gửi nguyên câu tiếng Nhật để sửa thì 2/8 lần AI vẫn giải thích bằng tiếng Nhật.
+- Đang làm: phần 5, Thành phố của tôi, phiên kia, nhánh `feat/city` ở `~/Projects/kurashi-i18n`.
 
 ## Dừng ở đây
 
