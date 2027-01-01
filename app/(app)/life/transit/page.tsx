@@ -18,7 +18,7 @@ const WEEK = [1, 2, 3, 4, 5, 6, 0];
 
 function useWeekdayNames() {
   const { locale } = useLocale();
-  const names = (weekday: "short" | "long") => {
+  const names = (weekday: "narrow" | "long") => {
     const format = new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "ja-JP", {
       weekday,
       timeZone: "UTC",
@@ -26,7 +26,7 @@ function useWeekdayNames() {
     // 2027-01-03 is a Sunday
     return (day: number) => format.format(new Date(Date.UTC(2027, 0, 3 + day)));
   };
-  return { short: names("short"), long: names("long") };
+  return { short: names("narrow"), long: names("long") };
 }
 
 function TripForm({
