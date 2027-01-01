@@ -62,6 +62,8 @@ App lớn: trợ lý sống ở Nhật, cá nhân hóa theo từng account. Uố
   - Trợ lý đọc được lịch đổ rác.
   - Đã diễn tập nâng cấp: tạo database theo `main`, chạy SQL cuối file hai lần, không lỗi, không mất dữ liệu.
 
+- 2027-01-01: Đã gộp `feat/area` (20eb6c8) vào `feat/kurashi-note`. Mở lại trang tàu, khu vực, Hôm nay bằng trình duyệt đều ổn; cảnh báo khớp dữ liệu gốc của 気象庁 ở cả 7 tỉnh. Bảng `garbage_days` đã tạo ở database `kurashi_note`.
+
 ## Dừng ở đây
 
 Bước 1, 2, 3, 4a và phần dịch đã xong, đã commit, chưa push.
