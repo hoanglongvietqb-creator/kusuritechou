@@ -13,10 +13,12 @@ import {
 import { sendMedicationReminderEmail, isEmailConfigured } from "@/lib/email";
 import { getOrCreateNotificationPreferences } from "@/lib/notification-prefs";
 import {
+  doseTag,
   dueReminder,
   getDoseOccurrences,
   getNowMinutesTokyo,
   isInQuietHours,
+  overduePushBucket,
   startOfYesterdayTokyo,
 } from "@/lib/med-slots";
 import { sendPushToUser, isPushConfigured } from "@/lib/push";
@@ -27,9 +29,11 @@ export type ReminderToSend = {
   email: string;
   medicationId: string;
   medName: string;
+  slotDate: string;
   slotTime: string;
   type: NotificationType;
-  bucketKey: string;
+  /** Each channel sends once per bucket; push repeats more often than email. */
+  bucketKey: Record<NotificationChannel, string>;
 };
 
 async function alreadySent(
@@ -120,10 +124,16 @@ export async function collectReminders(now = new Date()): Promise<ReminderToSend
         email,
         medicationId: med.id,
         medName: med.name,
+        slotDate: dose.date,
         slotTime: dose.time,
         type,
         bucketKey:
-          type === "pre_dose" ? dose.date : `${dose.date}:${hourBucket}`,
+          type === "pre_dose"
+            ? { email: dose.date, push: dose.date }
+            : {
+                email: `${dose.date}:${hourBucket}`,
+                push: overduePushBucket(dose, now),
+              },
       });
     }
   }
@@ -146,7 +156,7 @@ export async function processMedicationReminders(now = new Date()) {
         r.medicationId,
         r.slotTime,
         "email",
-        r.bucketKey
+        r.bucketKey.email
       ));
       if (notYet) {
         try {
@@ -161,7 +171,7 @@ export async function processMedicationReminders(now = new Date()) {
             r.medicationId,
             r.slotTime,
             "email",
-            r.bucketKey
+            r.bucketKey.email
           );
           emailSent++;
         } catch (e) {
@@ -184,22 +194,28 @@ export async function processMedicationReminders(now = new Date()) {
           r.medicationId,
           r.slotTime,
           "push",
-          r.bucketKey
+          r.bucketKey.push
         ));
         if (notYet) {
           const title =
             r.type === "pre_dose"
-              ? "服薬の予定があります"
-              : "服薬の記録をお願いします";
+              ? "もうすぐお薬の時間です"
+              : "お薬は飲みましたか？";
           const body =
             r.type === "pre_dose"
               ? `${r.medName} — ${r.slotTime}の5分前です`
-              : `${r.medName}（${r.slotTime}）の服用を記録してください`;
+              : `${r.medName}（${r.slotTime}）飲んだら「服用済み」にしてください`;
 
           const result = await sendPushToUser(r.userId, {
             title,
             body,
             url: "/medications",
+            tag: doseTag(r.medicationId, r.slotDate, r.slotTime),
+            dose: {
+              medicationId: r.medicationId,
+              slotDate: r.slotDate,
+              slotTime: r.slotTime,
+            },
           });
 
           if (result.sent > 0) {
@@ -209,7 +225,7 @@ export async function processMedicationReminders(now = new Date()) {
               r.medicationId,
               r.slotTime,
               "push",
-              r.bucketKey
+              r.bucketKey.push
             );
             pushSent += result.sent;
           }

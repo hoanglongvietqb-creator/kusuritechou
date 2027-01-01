@@ -6,6 +6,7 @@ import {
   getVisibleDoses,
   normalizeScheduleTimes,
   normalizeTime,
+  overduePushBucket,
   type DoseLog,
 } from "@/lib/med-slots";
 
@@ -93,4 +94,16 @@ test("times are normalized and bad ones rejected", () => {
   assert.deepEqual(normalizeScheduleTimes(["abc", "08:00"]), {
     times: ["08:00"], invalid: ["abc"],
   });
+});
+
+test("overdue pushes repeat every 15 minutes, then hourly", () => {
+  const sentAt: number[] = [];
+  let last = "";
+  for (let late = 15; late <= 240; late += 5) {
+    const now = new Date(jst("08:00").getTime() + late * 60_000);
+    const bucket = overduePushBucket(today(med("08:00"), [], now)[0], now);
+    if (bucket !== last) sentAt.push(late);
+    last = bucket;
+  }
+  assert.deepEqual(sentAt, [15, 30, 45, 60, 75, 135, 195]);
 });

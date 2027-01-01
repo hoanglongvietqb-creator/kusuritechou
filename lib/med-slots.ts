@@ -148,6 +148,22 @@ export function dueReminder(
   return null;
 }
 
+export function doseTag(medicationId: string, date: string, time: string) {
+  return `dose:${medicationId}:${date}:${time}`;
+}
+
+/**
+ * Which repeat of an overdue push this is; each is sent once. Every 15 minutes
+ * for the first hour after the grace period, then once per hour.
+ */
+export function overduePushBucket(dose: DoseOccurrence, now: Date): string {
+  const late = Math.floor((now.getTime() - dose.at.getTime()) / MINUTE);
+  const sinceGrace = late - OVERDUE_GRACE_MINUTES;
+  return sinceGrace < 60
+    ? `${dose.date}:q${Math.floor(sinceGrace / 15)}`
+    : `${dose.date}:h${Math.floor(sinceGrace / 60)}`;
+}
+
 export function getNowMinutesTokyo(now = new Date()): number {
   return parseTimeToMinutes(formatTokyo(now, "HH:mm"));
 }

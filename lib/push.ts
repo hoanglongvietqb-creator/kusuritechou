@@ -1,6 +1,6 @@
 import "server-only";
 import webpush from "web-push";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { pushSubscriptions } from "@/lib/db/schema";
 
@@ -21,16 +21,32 @@ export function getVapidPublicKey(): string | null {
   return process.env.VAPID_PUBLIC_KEY ?? null;
 }
 
+export type PushPayload = {
+  title: string;
+  body: string;
+  url?: string;
+  /** Notifications with the same tag replace each other. */
+  tag?: string;
+  dose?: { medicationId: string; slotDate: string; slotTime: string };
+};
+
+/** Sends to all of the user's devices, or only to `endpoint` when given. */
 export async function sendPushToUser(
   userId: string,
-  payload: { title: string; body: string; url?: string }
+  payload: PushPayload,
+  endpoint?: string
 ) {
   if (!configureVapid()) return { sent: 0, failed: 0 };
 
   const subs = await db
     .select()
     .from(pushSubscriptions)
-    .where(eq(pushSubscriptions.userId, userId));
+    .where(
+      and(
+        eq(pushSubscriptions.userId, userId),
+        endpoint ? eq(pushSubscriptions.endpoint, endpoint) : undefined
+      )
+    );
 
   let sent = 0;
   let failed = 0;
@@ -42,7 +58,9 @@ export async function sendPushToUser(
           endpoint: sub.endpoint,
           keys: { p256dh: sub.p256dh, auth: sub.auth },
         },
-        JSON.stringify(payload)
+        JSON.stringify(payload),
+        // "high" wakes a sleeping phone; an hour-old reminder is not worth showing.
+        { urgency: "high", TTL: 60 * 60 }
       );
       sent++;
     } catch (e) {

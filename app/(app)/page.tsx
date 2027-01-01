@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { PushSetup } from "@/components/PushSetup";
 import { Droplets, Pill, Settings, UtensilsCrossed, Sparkles } from "lucide-react";
 
 type TimelinePeriod = {
@@ -62,6 +63,8 @@ export default function HomePage() {
           <Settings className="h-5 w-5" aria-hidden />
         </Link>
       </header>
+
+      {!!s?.medCount && <PushSetup hideWhenOn />}
 
       <div className="grid grid-cols-3 gap-2">
         <Link href="/hydration">

@@ -6,6 +6,9 @@ import { MedCard, type Dose, type Medication } from "@/components/medications/Me
 import { MedicationForm } from "@/components/medications/MedicationForm";
 import { Plus } from "lucide-react";
 import Link from "next/link";
+import { PushSetup } from "@/components/PushSetup";
+import { closeDoseNotification } from "@/lib/push-client";
+import { doseTag } from "@/lib/med-slots";
 
 const EARLY_CONFIRM_MS = 2 * 60 * 60 * 1000;
 
@@ -70,6 +73,7 @@ export default function MedicationsPage() {
     if (!result.ok) {
       throw new Error(result.data.message ?? result.data.error ?? "失敗しました");
     }
+    closeDoseNotification(doseTag(med.id, dose.date, dose.time)).catch(() => {});
   }
 
   async function undo(med: Medication, dose: Dose) {
@@ -142,6 +146,8 @@ export default function MedicationsPage() {
           }}
         />
       )}
+
+      {meds.length > 0 && <PushSetup hideWhenOn />}
 
       {loadError && (
         <p role="alert" className="text-sm text-amber-700 bg-amber-50 p-3 rounded-lg">
