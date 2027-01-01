@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
+import { getGeminiModel, isGeminiConfigured } from "@/lib/gemini";
 import { isPushConfigured } from "@/lib/push";
 import { cleanDatabaseUrl, queryProblem, urlProblem } from "@/lib/db/url";
 
@@ -46,6 +47,7 @@ export async function GET() {
       // Whether they are set, never what they are.
       push: isPushConfigured(),
       cron: !!process.env.CRON_SECRET,
+      ai: isGeminiConfigured() && getGeminiModel(),
     },
     { status: problem ? 503 : 200 }
   );
