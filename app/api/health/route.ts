@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
+import { isPushConfigured } from "@/lib/push";
 import { cleanDatabaseUrl, queryProblem, urlProblem } from "@/lib/db/url";
 
 export const dynamic = "force-dynamic";
@@ -38,7 +39,13 @@ export async function GET() {
     }
   }
   return NextResponse.json(
-    { database: problem ?? "ok", missing },
+    {
+      database: problem ?? "ok",
+      missing,
+      // Whether they are set, never what they are.
+      push: isPushConfigured(),
+      cron: !!process.env.CRON_SECRET,
+    },
     { status: problem ? 503 : 200 }
   );
 }
