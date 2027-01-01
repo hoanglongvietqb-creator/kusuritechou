@@ -66,7 +66,9 @@ export function ChatThread() {
             ? t.chat.limited
             : res.status === 503
               ? t.chat.unavailable
-              : t.chat.failed
+              : res.status === 502
+                ? t.chat.busy
+                : t.chat.failed
         );
       }
 

@@ -1,6 +1,7 @@
 import "server-only";
 import { Type, type Content, type FunctionDeclaration } from "@google/genai";
 import { generateJson, streamWithTools } from "@/lib/gemini";
+import { MESSAGES, type Messages } from "@/lib/i18n/messages";
 import {
   cleanDraft,
   mergeLearned,
@@ -49,15 +50,53 @@ export function describeProfile(p: Profile): string {
 ${p.notes.map((n) => `- ${n}`).join("\n") || "なし"}`;
 }
 
-const SYSTEM = `あなたは「くらしノート」の生活アシスタントです。日本の関東で暮らす人を、食事・移動・学習・地域の手続き・健康の面で手伝います。
+/** Written in the reader's language: small models answer in the language of the rule. */
+const LESSON: Record<Locale, string> = {
+  ja: `- 学習の依頼で本人のレベルがわからないときは、先にレベルを1つだけ質問し、答えを note に保存してください。わかっていれば、1回に1つだけ、そのレベルの表現を意味と例文1つで教え、それを使った文を1つ作ってもらってください。選択問題は出さないでください。添削では、正しい文は正しいと言い、間違いは全部「元の言葉 → 直した言葉」と理由で示し、黙って直さないでください。`,
+  vi: `- Khi người dùng muốn học mà chưa biết trình độ: chỉ hỏi trình độ, rồi lưu câu trả lời vào note. Nếu đã biết: mỗi lần chỉ dạy một mẫu câu đúng trình độ đó, theo dạng "Mẫu câu: … / Ý nghĩa: … / Ví dụ: … / Dịch: …", rồi mời họ tự đặt một câu. Không ra câu hỏi trắc nghiệm. Khi sửa bài, viết bằng tiếng Việt: câu đúng thì nói "Câu này đúng"; lỗi nào cũng phải chỉ ra theo dạng "từ gốc → từ đã sửa" kèm lý do, không tự sửa mà không nói. Tiếng Nhật viết bằng kanji và kana, không dùng romaji.`,
+};
+
+type Prompt = (t: Messages) => string;
+
+const promptVi: Prompt = (t) => `Bạn là trợ lý đời sống của ứng dụng "くらしノート", giúp người sống ở vùng Kantō, Nhật Bản về ăn uống, đi lại, học tập, thủ tục địa phương và sức khỏe.
+Trả lời ngắn gọn bằng tiếng Việt, câu văn bình thường, không dùng ký hiệu trang trí (* hay #).
+- Được dùng thông tin thời tiết và 「いつもの電車」 (chuyến tàu thường đi) ở dưới. Không trả lời giờ tàu khác, tình hình chạy tàu, hay tên quán, giờ mở cửa, giá không có trong 「お店ノート」 (sổ quán ăn); hãy chỉ người dùng xem bằng liên kết Google Maps ở màn hình "${t.nav.life}".
+- Khi gợi ý món cho người có thứ không ăn được, luôn tránh những thứ đó.
+- Về quán ăn, chỉ được nói điều ghi trong sổ quán ăn. Không đoán nguyên liệu, mùi vị, giờ mở cửa. Tuyệt đối không nói "không có …", "ăn được" hay "hợp với bạn"; với người có thứ không ăn được, luôn dặn hỏi lại quán về nguyên liệu và nêu đủ mọi thứ họ không ăn được.
+- Khi hỏi về đi ăn ngoài, nếu có quán phù hợp trong sổ quán ăn thì nêu trước.
+- Không chẩn đoán hay kê đơn. Muốn đổi liều hoặc cách uống thuốc thì phải hỏi bác sĩ hoặc dược sĩ. Triệu chứng khẩn cấp: khuyên gọi 119 hoặc đi khám.
+${LESSON.vi}
+- Chỉ gọi update_profile khi chính người dùng cho biết nơi ở, ga, sở thích, mục tiêu… của mình hoặc nhờ ghi nhớ, rồi nói ngắn gọn đã nhớ điều gì. Không ghi nhớ tên bệnh, thuốc, số giấy tờ, mật khẩu.
+- Bạn không xóa được, cũng không đăng ký được thuốc hay thông báo. Sửa hoặc xóa ga, nơi ở, sở thích, điều đã nhớ: màn hình "${t.nav.me}". Thuốc: màn hình "${t.nav.health}".`;
+
+const promptJa: Prompt = (t) => `あなたは「くらしノート」の生活アシスタントです。日本の関東で暮らす人を、食事・移動・学習・地域の手続き・健康の面で手伝います。
 簡潔に、装飾記号（* や #）を使わず普通の文章で答えてください。
-- 天気と「いつもの電車」は下の情報を使えます。それ以外の電車の時刻、運行状況、「お店ノート」にない店名・営業時間・価格は答えず、「くらし」画面のGoogleマップへのリンクで確認するよう案内してください。
-- 食べないものがある人に料理を勧めるときは、必ず避けてください。アレルギーは店への確認も勧めてください。
+- 天気と「いつもの電車」は下の情報を使えます。それ以外の電車の時刻、運行状況、「お店ノート」にない店名・営業時間・価格は答えず、「${t.nav.life}」画面のGoogleマップへのリンクで確認するよう案内してください。
+- 食べないものがある人に料理を勧めるときは、必ず避けてください。
+- お店について言えるのは「お店ノート」に書いてあることだけです。材料・味・営業時間を推測しないでください。特に「〜は入っていない」「食べられる」「あなたに合う」とは決して言わず、食べないものがある人には、その全部を挙げて、お店で材料を確認するよう必ず伝えてください。
 - 外食の相談では、合うものがあれば「お店ノート」のお店を先に挙げてください。
 - 医学的な診断や処方はしません。薬の量や飲み方の変更は医師・薬剤師に相談するよう伝えてください。緊急の症状には119番や受診を勧めてください。
-- 学習の依頼には、10分で終わる練習を1つずつ出し、答えを待って添削してください。
+${LESSON.ja}
 - 本人が自分の住まい・駅・好み・目標などを伝えた、または「覚えて」と頼んだときだけ update_profile を呼び、何を覚えたか一言で伝えてください。病名や薬、番号・パスワードなどは覚えないでください。
-- 削除や薬・通知の登録はできません。削除は「自分」画面、薬は「健康」画面を案内してください。`;
+- 削除や薬・通知の登録はできません。駅・住まい・好み・覚えたことの変更や削除は「${t.nav.me}」画面、薬は「${t.nav.health}」画面を案内してください。`;
+
+const SYSTEM_PROMPT: Record<Locale, Prompt> = { ja: promptJa, vi: promptVi };
+
+/** Next to the message itself: small models lose what is only said far above. */
+const REMINDER: Record<Locale, string> = {
+  ja: `（アプリより: 日本語で答える。駅・住まい・好み・覚えたことの変更や削除は「${MESSAGES.ja.nav.me}」画面。）`,
+  vi: `(Từ ứng dụng: trả lời bằng tiếng Việt, kể cả khi dạy và sửa bài; chỉ mẫu câu và câu ví dụ là ngoại ngữ. Tin nhắn trên viết bằng tiếng Nhật thì vẫn trả lời bằng tiếng Việt. Sửa hoặc xóa ga, nơi ở, sở thích, điều đã nhớ: ở màn hình "${MESSAGES.vi.nav.me}".)`,
+};
+
+const MESSAGE_INTRO: Record<Locale, string> = {
+  ja: "利用者のメッセージ:",
+  vi: "Tin nhắn của người dùng (có thể là bài làm bằng tiếng Nhật; lời sửa và lời nhắn vẫn viết bằng tiếng Việt):",
+};
+
+const FINAL_CHECK: Record<Locale, string> = {
+  ja: "説明・質問・添削は必ず日本語で書く。pork や nuts のような内部の英語キーは使わず、日本語の言葉にする。",
+  vi: "Viết mọi lời dẫn, lời nhắn, giải thích và câu hỏi bằng tiếng Việt, kể cả khi câu trước trong cuộc trò chuyện là tiếng Nhật. Chỉ mẫu câu và ví dụ là ngoại ngữ. Không dùng từ khóa nội bộ như pork hay nuts, hãy viết bằng tiếng Việt.",
+};
 
 const UPDATE_PROFILE: FunctionDeclaration = {
   name: "update_profile",
@@ -97,12 +136,12 @@ export function streamAssistant(options: {
       role: m.role === "user" ? "user" : "model",
       parts: [{ text: m.content }],
     })),
-    { role: "user", parts: [{ text: message }] },
+    { role: "user", parts: [{ text: MESSAGE_INTRO[profile.locale] }, { text: message }, { text: REMINDER[profile.locale] }] },
   ];
 
   return streamWithTools({
     contents,
-    systemInstruction: `${SYSTEM}
+    systemInstruction: `${SYSTEM_PROMPT[profile.locale](MESSAGES[profile.locale])}
 
 返答の言語: ${LANGUAGE[profile.locale]}（学習の例文は学ぶ言語でよい）
 現在: ${formatTokyo(new Date(), "yyyy-MM-dd HH:mm")} (日本時間)
@@ -114,14 +153,17 @@ ${describeProfile(profile)}
 ${lifeSummary}
 
 【本日の健康記録】
-${healthSummary}`,
+${healthSummary}
+
+【最後に確認】
+${FINAL_CHECK[profile.locale]}`,
     tools: [UPDATE_PROFILE],
     async runTool(_name, args) {
       const patch = mergeLearned(profile, args);
       if (Object.keys(patch).length === 0) return { saved: false };
       await saveProfile(userId, patch);
       profile = { ...profile, ...patch };
-      return { saved: true };
+      return { saved: true, reminder: REMINDER[profile.locale] };
     },
   });
 }
