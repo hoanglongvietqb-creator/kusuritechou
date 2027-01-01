@@ -68,7 +68,7 @@ App lớn: trợ lý sống ở Nhật, cá nhân hóa theo từng account. Uố
   - Bảng mới tự tạo khi deploy: `scripts/tables.sql`, chạy bởi `scripts/create-tables.ts` (`npm run db:tables`, trong `vercel.json`). Thêm bảng thì thêm `CREATE TABLE IF NOT EXISTS` vào `tables.sql` và tên bảng vào `NEWER_TABLES` ở `app/api/health/route.ts`. `tables.sql` chỉ được thêm, không sửa hay xóa.
   - `/api/health` trả `database`, `missing` (bảng thiếu), `push`, `cron`.
 
-- 2027-01-02: Xong phần 1 của kế hoạch, **Chụp là hiểu** (`/snap`), trên máy, **chưa push**.
+- 2027-01-02: Xong phần 1 của kế hoạch, **Chụp là hiểu** (`/snap`). Đã lên trang thật (ba801fe). Trang thật đang đặt `GEMINI_MODEL=gemini-2.5-flash`, đã thử với model này, chạy được.
   - Ảnh thu nhỏ trên máy (`lib/shrink-photo.ts`, bỏ luôn vị trí chụp), gửi Gemini, không lưu. Quy tắc AI: `lib/snap-ai.ts` (bản vi và ja).
   - Code kiểm tra lại AI ở `lib/snap.ts`: ngày hạn phải khớp ngày in trên giấy, không khớp thì người dùng tự điền; món kiêng dò thêm theo tên món; giấy nghi lừa đảo không hiện số tiền và hạn, chỉ tới 188 và #9110.
   - Việc có hạn: bảng `reminders` (đã thêm vào `scripts/tables.sql`), hiện ở Hôm nay, nhắc 9 giờ sáng trước 3 ngày, 1 ngày và đúng ngày (`lib/reminder-push.ts`, chạy chung cron).
