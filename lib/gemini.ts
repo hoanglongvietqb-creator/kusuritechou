@@ -6,6 +6,7 @@ import {
   type Content,
   type FunctionDeclaration,
   type Part,
+  type Schema,
 } from "@google/genai";
 import { promptFor } from "@/lib/i18n/server";
 import type { Locale } from "@/lib/profile";
@@ -82,6 +83,34 @@ async function retryBusy<T>(run: () => Promise<T>): Promise<T> {
     }
   }
   return run();
+}
+
+/** With a schema the answer is JSON text, otherwise plain text. */
+export async function generateFromImage(options: {
+  photo: { data: string; mimeType: string };
+  prompt: string;
+  systemInstruction: string;
+  schema?: Schema;
+}): Promise<string> {
+  const response = await retryBusy(() =>
+    getClient().models.generateContent({
+      model: getGeminiModel(),
+      contents: [
+        { role: "user", parts: [{ inlineData: options.photo }, { text: options.prompt }] },
+      ],
+      config: {
+        systemInstruction: options.systemInstruction,
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        ...(options.schema && {
+          responseMimeType: "application/json",
+          responseSchema: options.schema,
+        }),
+      },
+    })
+  );
+  const text = response.text?.trim();
+  if (!text) throw new Error("Empty reply");
+  return text;
 }
 
 const MAX_TOOL_ROUNDS = 3;

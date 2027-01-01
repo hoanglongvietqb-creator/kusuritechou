@@ -139,6 +139,19 @@ export const garbageDays = pgTable("garbage_days", {
   createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
 });
 
+/** Things to do by a day, mostly read from a letter or bill. */
+export const reminders = pgTable("reminders", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  dueOn: date("due_on", { mode: "string" }).notNull(),
+  /** The reminding day (see lib/reminders.ts) that was last announced. */
+  remindedFor: date("reminded_for", { mode: "string" }),
+  createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+});
+
 /** Restaurants the person wrote down. */
 export const savedPlaces = pgTable("saved_places", {
   id: uuid("id").primaryKey().defaultRandom(),

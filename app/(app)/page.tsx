@@ -5,11 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { SlidersHorizontal } from "lucide-react";
 import { useAccount } from "@/components/AccountGuard";
+import { Deadlines } from "@/components/life/Deadlines";
 import { HealthCard } from "@/components/life/HealthCard";
 import { HelpLinks } from "@/components/life/HelpLinks";
 import { ModuleCard } from "@/components/life/ModuleCards";
 import { WarningBanner } from "@/components/life/Warnings";
 import { WeatherLine } from "@/components/life/WeatherLine";
+import { SnapLink } from "@/components/snap/SnapLink";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
@@ -58,6 +60,7 @@ export default function TodayPage() {
         {profile.prefecture && <WeatherLine prefecture={profile.prefecture} />}
       </header>
       {profile.prefecture && <WarningBanner />}
+      <SnapLink />
 
       <form
         className="flex gap-2"
@@ -79,6 +82,7 @@ export default function TodayPage() {
         </Button>
       </form>
 
+      <Deadlines />
       {healthFailed && !data && (
         <p role="alert" className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-800">
           {t.modules.health}: {t.loadFailed}

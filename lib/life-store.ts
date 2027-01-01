@@ -1,10 +1,11 @@
 import "server-only";
 import { asc, desc, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { garbageDays, savedPlaces, savedTrips, skillPractices } from "@/lib/db/schema";
+import { garbageDays, reminders, savedPlaces, savedTrips, skillPractices } from "@/lib/db/schema";
 import { garbageLabel, MAX_GARBAGE, nextCollections, type Garbage } from "@/lib/garbage";
 import { MAX_PLACES, type Place } from "@/lib/places";
 import { tagLabel, type Prefecture } from "@/lib/profile";
+import { MAX_REMINDERS, type Reminder } from "@/lib/reminders";
 import { skillProgress, type SkillProgress } from "@/lib/skills";
 import { todayDateStringTokyo } from "@/lib/timezone";
 import { leaveAt, MAX_TRIPS, type Trip } from "@/lib/trips";
@@ -58,6 +59,15 @@ export async function listGarbage(userId: string): Promise<Garbage[]> {
     .limit(MAX_GARBAGE);
 }
 
+export async function listReminders(userId: string): Promise<Reminder[]> {
+  return db
+    .select({ id: reminders.id, title: reminders.title, dueOn: reminders.dueOn })
+    .from(reminders)
+    .where(eq(reminders.userId, userId))
+    .orderBy(asc(reminders.dueOn), asc(reminders.createdAt))
+    .limit(MAX_REMINDERS);
+}
+
 export async function getSkillProgress(userId: string): Promise<SkillProgress> {
   const rows = await db
     .select({ skill: skillPractices.skill, day: skillPractices.day })
@@ -73,12 +83,13 @@ export async function buildLifeSummary(
   userId: string,
   prefecture: Prefecture | null
 ): Promise<string> {
-  const [places, progress, trips, weather, garbage] = await Promise.all([
+  const [places, progress, trips, weather, garbage, deadlines] = await Promise.all([
     listPlaces(userId),
     getSkillProgress(userId),
     listTrips(userId),
     getWeather(prefecture),
     listGarbage(userId),
+    listReminders(userId),
   ]);
   const placeLines = places
     .slice(0, PLACES_FOR_ASSISTANT)
@@ -104,5 +115,5 @@ export async function buildLifeSummary(
   const garbageLines = nextCollections(garbage, todayDateStringTokyo()).map(
     (d) => `- ${d.date}: ${d.items.map((g) => garbageLabel(g.kind, "ja")).join("、")}`
   );
-  return `今日の天気: ${sky}\nいつもの電車（本人が入れた時刻）:\n${tripLines.join("\n") || "なし"}\nごみの収集（本人が入れた予定、今日から7日）:\n${garbageLines.join("\n") || "なし"}\nお店ノート:\n${placeLines.join("\n") || "なし"}\n学習: ${progress.streak}日連続 / 今日の練習: ${today || "まだ"}`;
+  return `今日の天気: ${sky}\nいつもの電車（本人が入れた時刻）:\n${tripLines.join("\n") || "なし"}\nごみの収集（本人が入れた予定、今日から7日）:\n${garbageLines.join("\n") || "なし"}\n期限のあること:\n${deadlines.map((d) => `- ${d.dueOn}まで: ${d.title}`).join("\n") || "なし"}\nお店ノート:\n${placeLines.join("\n") || "なし"}\n学習: ${progress.streak}日連続 / 今日の練習: ${today || "まだ"}`;
 }

@@ -14,6 +14,7 @@ const NEWER_TABLES = [
   "saved_trips",
   "garbage_days",
   "saved_places",
+  "reminders",
 ];
 
 async function missingTables(): Promise<string[]> {

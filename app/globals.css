@@ -44,3 +44,26 @@
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 }
+
+/* A line of light over the photo while it is being read. */
+.snap-scan {
+  position: absolute;
+  inset-inline: 0;
+  height: 25%;
+  background: linear-gradient(to bottom, transparent, rgb(255 255 255 / 0.55));
+  border-bottom: 2px solid white;
+  animation: snap-scan 1.8s ease-in-out infinite alternate;
+}
+@keyframes snap-scan {
+  from {
+    top: -25%;
+  }
+  to {
+    top: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snap-scan {
+    display: none;
+  }
+}

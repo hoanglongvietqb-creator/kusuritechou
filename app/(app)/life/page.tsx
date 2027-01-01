@@ -1,6 +1,7 @@
 "use client";
 
 import { ModuleCard } from "@/components/life/ModuleCards";
+import { SnapLink } from "@/components/snap/SnapLink";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import { useProfile } from "@/lib/use-profile";
 
@@ -10,6 +11,7 @@ export default function LifePage() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">{t.nav.life}</h1>
+      <SnapLink />
       {profile ? (
         (["transit", "dining", "skills", "area"] as const).map((id) => (
           <ModuleCard key={id} id={id} profile={profile} />

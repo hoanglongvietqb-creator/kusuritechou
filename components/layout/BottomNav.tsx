@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 const navItems = [
   { key: "today", href: "/", icon: Home },
-  { key: "life", href: "/life", icon: Compass, color: "text-water-dark" },
+  { key: "life", href: "/life", also: ["/snap"], icon: Compass, color: "text-water-dark" },
   {
     key: "health",
     href: "/health",

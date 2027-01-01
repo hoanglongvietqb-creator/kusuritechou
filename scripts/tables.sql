@@ -57,3 +57,12 @@ CREATE TABLE IF NOT EXISTS saved_places (
   rating integer,
   created_at timestamp NOT NULL DEFAULT now()
 );
+
+CREATE TABLE IF NOT EXISTS reminders (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title text NOT NULL,
+  due_on date NOT NULL,
+  reminded_for date,
+  created_at timestamp NOT NULL DEFAULT now()
+);

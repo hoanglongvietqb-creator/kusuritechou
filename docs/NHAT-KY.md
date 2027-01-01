@@ -68,9 +68,16 @@ App lớn: trợ lý sống ở Nhật, cá nhân hóa theo từng account. Uố
   - Bảng mới tự tạo khi deploy: `scripts/tables.sql`, chạy bởi `scripts/create-tables.ts` (`npm run db:tables`, trong `vercel.json`). Thêm bảng thì thêm `CREATE TABLE IF NOT EXISTS` vào `tables.sql` và tên bảng vào `NEWER_TABLES` ở `app/api/health/route.ts`. `tables.sql` chỉ được thêm, không sửa hay xóa.
   - `/api/health` trả `database`, `missing` (bảng thiếu), `push`, `cron`.
 
+- 2027-01-02: Xong phần 1 của kế hoạch, **Chụp là hiểu** (`/snap`), trên máy, **chưa push**.
+  - Ảnh thu nhỏ trên máy (`lib/shrink-photo.ts`, bỏ luôn vị trí chụp), gửi Gemini, không lưu. Quy tắc AI: `lib/snap-ai.ts` (bản vi và ja).
+  - Code kiểm tra lại AI ở `lib/snap.ts`: ngày hạn phải khớp ngày in trên giấy, không khớp thì người dùng tự điền; món kiêng dò thêm theo tên món; giấy nghi lừa đảo không hiện số tiền và hạn, chỉ tới 188 và #9110.
+  - Việc có hạn: bảng `reminders` (đã thêm vào `scripts/tables.sql`), hiện ở Hôm nay, nhắc 9 giờ sáng trước 3 ngày, 1 ngày và đúng ngày (`lib/reminder-push.ts`, chạy chung cron).
+  - Giới hạn 30 lượt đọc/giờ mỗi người. Khuôn JSON của Gemini không nhận `maxItems` (lỗi "too many states").
+  - Đã thử bằng ảnh mẫu tự tạo; **chưa thử ảnh chụp thật** bằng điện thoại.
+
 ## Dừng ở đây
 
-Bước 1, 2, 3, 4a và phần dịch đã xong, đã lên `main`. Kế hoạch tiếp theo ở `docs/KE-HOACH.md`, đang chờ người dùng duyệt.
+Bước 1, 2, 3, 4a và phần dịch đã xong, đã lên `main`. Kế hoạch tiếp theo ở `docs/KE-HOACH.md`, đã duyệt; tiếp theo là phần 2, Sổ tay sống ở Nhật.
 
 Mở lại để xem: `cd ~/Projects/kurashi-note && npm run build && AUTH_URL=http://localhost:3100 npx next start -p 3100`, rồi vào http://localhost:3100.
 
