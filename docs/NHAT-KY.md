@@ -22,8 +22,8 @@ App lớn: trợ lý sống ở Nhật, cá nhân hóa theo từng account. Uố
 - [x] **Bước 1 – Khung app:** hồ sơ cá nhân, agent hỏi ban đầu, trang Hôm nay, menu mới, chuyển thuốc vào Sức khỏe
 - [x] **Bước 2 – Ăn uống và Kỹ năng:** sổ quán ăn, luyện 10 phút/ngày, chuỗi ngày học
 - [ ] **Bước 2b – Tìm quán bằng HotPepper:** chờ key, cần đọc điều khoản
-- [ ] **Bước 3 – Đi lại và thời tiết (LÀM TIẾP Ở ĐÂY):** nhập chuyến hay đi, nhắc giờ ra khỏi nhà
-- [ ] **Bước 4 – Khu vực và giờ tàu tự động:** ngày đổ rác, cảnh báo thời tiết, chọn nguồn giờ tàu Kantō
+- [x] **Bước 3 – Đi lại và thời tiết:** nhập chuyến hay đi, nhắc giờ ra khỏi nhà, thời tiết
+- [ ] **Bước 4 – Khu vực và giờ tàu tự động (LÀM TIẾP Ở ĐÂY):** ngày đổ rác, cảnh báo thời tiết, chọn nguồn giờ tàu Kantō
 - [ ] **Gộp phần thuốc:** đã merge `main` a097ebf. Phiên "Kế hoạch tính năng app クスリ飲み手帳" dịch các trang thuốc, nước, ăn, bệnh viện, khẩn cấp, cài đặt rồi gửi patch
 
 ## Đã làm
@@ -41,15 +41,21 @@ App lớn: trợ lý sống ở Nhật, cá nhân hóa theo từng account. Uố
   - `/life/dining`: sổ quán ăn (bảng `saved_places`), chấm sao, mở bản đồ. `/life/skills`: đánh dấu đã luyện, chuỗi ngày (bảng `skill_practices`).
   - Trợ lý đọc được sổ quán ăn và tiến độ học để gợi ý.
 
-## Dừng ở đây (2027-01-01, máy hết pin)
+- 2027-01-01: Xong bước 3.
+  - `/life/transit`: chuyến tàu hay đi (bảng `saved_trips`), tính giờ ra khỏi nhà. Giờ tàu do người dùng tự nhập.
+  - Thông báo trước 10 phút, gửi từ cron nhắc thuốc đang có (`/api/cron/med-reminders`), mỗi chuyến một lần mỗi ngày, tôn trọng giờ yên lặng. Đã thử với thiết bị nhận giả, chưa thử trên điện thoại thật.
+  - Thời tiết từ Open-Meteo theo tỉnh (`lib/weather.ts`), nhắc mang ô khi khả năng mưa từ 50%. Gói miễn phí chỉ cho dùng **phi thương mại**; nếu kinh doanh app thì phải đổi.
+  - Lưu ý bước 4: `jma.go.jp/bosai/warning/data/warning/130000.json` trả dữ liệu cũ (05/2026), không dùng được cho cảnh báo.
 
-Bước 1 và 2 đã xong, đã commit, chưa push. Bước 3 chưa bắt đầu, không có code dở dang.
+## Dừng ở đây
+
+Bước 1, 2, 3 đã xong, đã commit, chưa push.
 
 Mở lại để xem: `cd ~/Projects/kurashi-note && npm run build && AUTH_URL=http://localhost:3100 npx next start -p 3100`, rồi vào http://localhost:3100.
 
 Việc tiếp theo:
 
-1. Bước 3: đi lại và thời tiết.
+1. Bước 4: khu vực và giờ tàu tự động.
 2. Dịch các trang còn tiếng Nhật. Đã thống nhất giao cho phiên "Kế hoạch tính năng app クスリ飲み手帳", **chưa bắt đầu**, chờ người dùng giao việc:
    - Cần dịch: thuốc và lịch sử, nước, ăn, dinh dưỡng, bệnh viện, `/emergency` (phải giữ chạy được khi mất mạng và chưa đăng nhập), cài đặt, `PushSetup`, nhãn trong `BlisterSheet`, đổi/quên/đặt lại mật khẩu, `ai-report`, `ReportTabs`, nhãn giờ ăn trong API dashboard.
    - Đã có hai ngôn ngữ, không sửa: `health`, `login`, `components/life`, `components/profile`, `ChatThread`, `BottomNav`, `AccountGuard`.
@@ -97,6 +103,19 @@ CREATE TABLE IF NOT EXISTS skill_practices (
   skill text NOT NULL,
   day date NOT NULL,
   PRIMARY KEY (user_id, skill, day)
+);
+
+CREATE TABLE IF NOT EXISTS saved_trips (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  from_station text NOT NULL,
+  to_station text NOT NULL,
+  train_at text NOT NULL,
+  walk_minutes integer NOT NULL,
+  weekdays jsonb NOT NULL,
+  remind boolean NOT NULL DEFAULT true,
+  reminded_for date,
+  created_at timestamp NOT NULL DEFAULT now()
 );
 
 CREATE TABLE IF NOT EXISTS saved_places (

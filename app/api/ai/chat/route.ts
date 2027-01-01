@@ -43,10 +43,10 @@ export async function POST(req: Request) {
   }
 
   const userMessage = parsed.data.message;
-  const [summary, life, profile, recent] = await Promise.all([
+  const profile = await getProfile(authResult.userId);
+  const [summary, life, recent] = await Promise.all([
     buildDaySummary(authResult.userId),
-    buildLifeSummary(authResult.userId),
-    getProfile(authResult.userId),
+    buildLifeSummary(authResult.userId, profile.prefecture),
     db
       .select({ role: chatMessages.role, content: chatMessages.content })
       .from(chatMessages)

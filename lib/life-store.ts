@@ -1,11 +1,14 @@
 import "server-only";
-import { desc, eq } from "drizzle-orm";
+import { asc, desc, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { savedPlaces, skillPractices } from "@/lib/db/schema";
+import { savedPlaces, savedTrips, skillPractices } from "@/lib/db/schema";
 import { MAX_PLACES, type Place } from "@/lib/places";
-import { tagLabel } from "@/lib/profile";
+import { tagLabel, type Prefecture } from "@/lib/profile";
 import { skillProgress, type SkillProgress } from "@/lib/skills";
 import { todayDateStringTokyo } from "@/lib/timezone";
+import { leaveAt, MAX_TRIPS, type Trip } from "@/lib/trips";
+import { MESSAGES } from "@/lib/i18n/messages";
+import { getWeather } from "@/lib/weather-service";
 
 export async function listPlaces(userId: string): Promise<Place[]> {
   return db
@@ -22,6 +25,23 @@ export async function listPlaces(userId: string): Promise<Place[]> {
     .limit(MAX_PLACES);
 }
 
+export async function listTrips(userId: string): Promise<Trip[]> {
+  return db
+    .select({
+      id: savedTrips.id,
+      from: savedTrips.from,
+      to: savedTrips.to,
+      trainAt: savedTrips.trainAt,
+      walkMinutes: savedTrips.walkMinutes,
+      weekdays: savedTrips.weekdays,
+      remind: savedTrips.remind,
+    })
+    .from(savedTrips)
+    .where(eq(savedTrips.userId, userId))
+    .orderBy(asc(savedTrips.trainAt))
+    .limit(MAX_TRIPS);
+}
+
 export async function getSkillProgress(userId: string): Promise<SkillProgress> {
   const rows = await db
     .select({ skill: skillPractices.skill, day: skillPractices.day })
@@ -33,10 +53,15 @@ export async function getSkillProgress(userId: string): Promise<SkillProgress> {
 /** Enough for the assistant to choose from without a very long prompt. */
 const PLACES_FOR_ASSISTANT = 40;
 
-export async function buildLifeSummary(userId: string): Promise<string> {
-  const [places, progress] = await Promise.all([
+export async function buildLifeSummary(
+  userId: string,
+  prefecture: Prefecture | null
+): Promise<string> {
+  const [places, progress, trips, weather] = await Promise.all([
     listPlaces(userId),
     getSkillProgress(userId),
+    listTrips(userId),
+    getWeather(prefecture),
   ]);
   const placeLines = places
     .slice(0, PLACES_FOR_ASSISTANT)
@@ -51,5 +76,13 @@ export async function buildLifeSummary(userId: string): Promise<string> {
         .join(" / ")
     );
   const today = progress.doneToday.map((s) => tagLabel("skills", s, "ja")).join("、");
-  return `お店ノート:\n${placeLines.join("\n") || "なし"}\n学習: ${progress.streak}日連続 / 今日の練習: ${today || "まだ"}`;
+  const tripLines = trips.map(
+    (t) =>
+      `- ${t.trainAt} ${t.from}→${t.to} / 家を出る ${leaveAt(t)} / ${[...t.weekdays].map((d) => "日月火水木金土"[d]).join("")}`
+  );
+  const ja = MESSAGES.ja.weather;
+  const sky = weather
+    ? `${ja.sky[weather.sky]} ${weather.temp}° ${ja.range(weather.max, weather.min)} ${ja.rain(weather.rain)}`
+    : "不明";
+  return `今日の天気: ${sky}\nいつもの電車（本人が入れた時刻）:\n${tripLines.join("\n") || "なし"}\nお店ノート:\n${placeLines.join("\n") || "なし"}\n学習: ${progress.streak}日連続 / 今日の練習: ${today || "まだ"}`;
 }

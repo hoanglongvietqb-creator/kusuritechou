@@ -8,6 +8,7 @@ import { useAccount } from "@/components/AccountGuard";
 import { HealthCard } from "@/components/life/HealthCard";
 import { HelpLinks } from "@/components/life/HelpLinks";
 import { ModuleCard } from "@/components/life/ModuleCards";
+import { WeatherLine } from "@/components/life/WeatherLine";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
@@ -51,7 +52,10 @@ export default function TodayPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold first-letter:uppercase">{date}</h1>
+      <header className="space-y-2">
+        <h1 className="text-2xl font-bold first-letter:uppercase">{date}</h1>
+        {profile.prefecture && <WeatherLine prefecture={profile.prefecture} />}
+      </header>
 
       <form
         className="flex gap-2"
