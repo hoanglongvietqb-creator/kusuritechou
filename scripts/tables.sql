@@ -66,3 +66,10 @@ CREATE TABLE IF NOT EXISTS reminders (
   reminded_for date,
   created_at timestamp NOT NULL DEFAULT now()
 );
+
+CREATE TABLE IF NOT EXISTS guide_checks (
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  todo text NOT NULL,
+  created_at timestamp NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, todo)
+);

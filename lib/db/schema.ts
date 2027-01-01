@@ -107,6 +107,19 @@ export const skillPractices = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.skill, t.day] })]
 );
 
+/** One row per ticked thing to do; see lib/guide/situations.ts. */
+export const guideChecks = pgTable(
+  "guide_checks",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    todo: text("todo").notNull(),
+    createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.todo] })]
+);
+
 /** Trains the person usually takes; see lib/trips.ts. */
 export const savedTrips = pgTable("saved_trips", {
   id: uuid("id").primaryKey().defaultRandom(),
