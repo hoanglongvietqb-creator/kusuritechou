@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { NotebookText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { splitGuideLinks } from "@/lib/guide/links";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 
 type Message = {
@@ -10,6 +13,25 @@ type Message = {
   role: "user" | "assistant";
   content: string;
 };
+
+function Answer({ content }: { content: string }) {
+  const { text, links } = splitGuideLinks(content);
+  return (
+    <>
+      {text}
+      {links.map((link) => (
+        <Link
+          key={link.href}
+          href={link.href}
+          className="mt-2 flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface-elevated px-3 font-medium"
+        >
+          <NotebookText className="h-4 w-4 shrink-0 text-water-dark" aria-hidden />
+          <span className="min-w-0">{link.title}</span>
+        </Link>
+      ))}
+    </>
+  );
+}
 
 export function ChatThread() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -123,7 +145,13 @@ export function ChatThread() {
                   : "bg-slate-100 text-foreground"
               }`}
             >
-              {m.content || (loading && m.role === "assistant" ? "..." : "")}
+              {m.role === "user" ? (
+                m.content
+              ) : m.content ? (
+                <Answer content={m.content} />
+              ) : (
+                loading && "..."
+              )}
             </div>
           </div>
         ))}
