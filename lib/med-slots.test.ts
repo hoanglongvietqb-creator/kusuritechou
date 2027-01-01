@@ -1,0 +1,96 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  dueReminder,
+  getDoseOccurrences,
+  getVisibleDoses,
+  normalizeScheduleTimes,
+  normalizeTime,
+  type DoseLog,
+} from "@/lib/med-slots";
+
+const D = "2027-01-10";
+const jst = (time: string, date = D) => new Date(`${date}T${time}:00+09:00`);
+const med = (...scheduleTimes: string[]) => ({
+  id: "m",
+  scheduleTimes,
+  createdAt: jst("00:00", "2026-12-01"),
+});
+const log = (takenAt: Date, slotTime: string | null = null, slotDate = D): DoseLog => ({
+  id: `l-${takenAt.toISOString()}`,
+  medicationId: "m",
+  takenAt,
+  slotTime,
+  slotDate: slotTime ? slotDate : null,
+});
+const today = (m: ReturnType<typeof med>, logs: DoseLog[], now: Date) =>
+  getDoseOccurrences(m, logs, now).filter((d) => d.date === D);
+const due = (m: ReturnType<typeof med>, logs: DoseLog[], now: Date) =>
+  getDoseOccurrences(m, logs, now)
+    .map((d) => [d.date, d.time, dueReminder(d, m.createdAt, now)])
+    .filter((r) => r[2]);
+
+test("taking the morning dose leaves the evening dose open", () => {
+  const d = today(med("08:00", "20:00"), [log(jst("08:01"), "08:00")], jst("12:00"));
+  assert.deepEqual(d.map((x) => !!x.takenAt), [true, false]);
+});
+
+test("a dose logged early or very late is taken and not reminded again", () => {
+  for (const t of ["07:56", "09:31", "15:00"]) {
+    assert.deepEqual(due(med("08:00"), [log(jst(t), "08:00")], jst("16:00")), []);
+  }
+});
+
+test("an untaken dose is reminded before and after its time", () => {
+  assert.deepEqual(due(med("08:00"), [], jst("07:55")), [[D, "08:00", "pre_dose"]]);
+  assert.deepEqual(due(med("08:00"), [], jst("08:05")), []);
+  assert.deepEqual(due(med("08:00"), [], jst("08:15")), [[D, "08:00", "overdue_hourly"]]);
+});
+
+test("reminders work across midnight", () => {
+  assert.deepEqual(due(med("00:02"), [], jst("23:57", "2027-01-09")).at(-1), [
+    D, "00:02", "pre_dose",
+  ]);
+  assert.deepEqual(due(med("23:50"), [], jst("00:10")), [
+    ["2027-01-09", "23:50", "overdue_hourly"],
+  ]);
+  assert.deepEqual(due(med("08:00"), [], jst("00:10")), []);
+});
+
+test("after midnight, last night's dose is offered separately from tonight's", () => {
+  const now = jst("00:10");
+  const m = med("23:30");
+  assert.deepEqual(
+    getVisibleDoses(getDoseOccurrences(m, [], now), m.createdAt, now).map((d) => d.date),
+    ["2027-01-09", D]
+  );
+  const logs = [log(now, "23:30", "2027-01-09")];
+  assert.equal(today(m, logs, now)[0].takenAt, null);
+});
+
+test("slots earlier than registration are not chased", () => {
+  const m = { ...med("08:00"), createdAt: jst("15:00") };
+  assert.deepEqual(due(m, [], jst("16:00")), []);
+});
+
+test("old logs without a slot match one nearby dose only", () => {
+  const d = today(med("08:00", "09:00", "20:00"), [log(jst("07:56"))], jst("12:00"));
+  assert.deepEqual(d.map((x) => !!x.takenAt), [true, false, false]);
+});
+
+test("a log for a removed slot does not hide a distant dose", () => {
+  const d = today(med("08:00", "20:00"), [log(jst("12:00"), "12:00")], jst("21:00"));
+  assert.deepEqual(d.map((x) => !!x.takenAt), [false, false]);
+});
+
+test("times are normalized and bad ones rejected", () => {
+  assert.equal(normalizeTime("8:00"), "08:00");
+  assert.equal(normalizeTime("０８：３０"), "08:30");
+  for (const bad of ["25:00", "12:60", "abc", "", "8"]) assert.equal(normalizeTime(bad), null);
+  assert.deepEqual(normalizeScheduleTimes(["20:00", "8:00、20:00"]), {
+    times: ["08:00", "20:00"], invalid: [],
+  });
+  assert.deepEqual(normalizeScheduleTimes(["abc", "08:00"]), {
+    times: ["08:00"], invalid: ["abc"],
+  });
+});

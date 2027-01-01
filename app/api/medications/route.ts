@@ -1,28 +1,53 @@
 import { NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
-import { z } from "zod";
+import { and, asc, eq, gte } from "drizzle-orm";
 import { requireUser } from "@/lib/api-auth";
 import { db } from "@/lib/db";
-import { medications } from "@/lib/db/schema";
-
-const medSchema = z.object({
-  name: z.string().min(1),
-  dosage: z.string().min(1),
-  scheduleTimes: z.array(z.string()).min(1),
-  foodTiming: z.enum(["before_meal", "after_meal", "empty_stomach", "any"]),
-  contraindications: z.string().optional(),
-});
+import { medications, medLogs } from "@/lib/db/schema";
+import { medSchema } from "@/lib/med-schema";
+import {
+  getDoseOccurrences,
+  getVisibleDoses,
+  normalizeScheduleTimes,
+  startOfYesterdayTokyo,
+} from "@/lib/med-slots";
 
 export async function GET() {
   const authResult = await requireUser();
   if ("error" in authResult) return authResult.error;
 
-  const list = await db
-    .select()
-    .from(medications)
-    .where(eq(medications.userId, authResult.userId));
+  const now = new Date();
+  const [list, logs] = await Promise.all([
+    db
+      .select()
+      .from(medications)
+      .where(eq(medications.userId, authResult.userId))
+      .orderBy(asc(medications.createdAt)),
+    db
+      .select()
+      .from(medLogs)
+      .where(
+        and(
+          eq(medLogs.userId, authResult.userId),
+          gte(medLogs.takenAt, startOfYesterdayTokyo(now))
+        )
+      ),
+  ]);
 
-  return NextResponse.json(list);
+  return NextResponse.json(
+    list.map((med) => {
+      const { times, invalid } = normalizeScheduleTimes(med.scheduleTimes);
+      return {
+        ...med,
+        scheduleTimes: times,
+        hasInvalidTimes: invalid.length > 0 || times.length === 0,
+        doses: getVisibleDoses(
+          getDoseOccurrences(med, logs, now),
+          med.createdAt,
+          now
+        ),
+      };
+    })
+  );
 }
 
 export async function POST(req: Request) {
@@ -37,7 +62,12 @@ export async function POST(req: Request) {
 
   const [created] = await db
     .insert(medications)
-    .values({ ...parsed.data, userId: authResult.userId })
+    .values({
+      ...parsed.data,
+      userId: authResult.userId,
+      // Set here: the column default uses the DB session's timezone.
+      createdAt: new Date(),
+    })
     .returning();
 
   return NextResponse.json(created, { status: 201 });

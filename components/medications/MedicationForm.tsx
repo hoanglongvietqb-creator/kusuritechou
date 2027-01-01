@@ -22,9 +22,10 @@ type MedicationFormProps = {
 export function MedicationForm({ initial, onSubmit, onCancel }: MedicationFormProps) {
   const [name, setName] = useState(initial?.name ?? "");
   const [dosage, setDosage] = useState(initial?.dosage ?? "");
-  const [times, setTimes] = useState(
-    (initial?.scheduleTimes as string[])?.join(", ") ?? "08:00, 20:00"
+  const [times, setTimes] = useState<string[]>(
+    initial ? initial.scheduleTimes : ["08:00", "20:00"]
   );
+  const [error, setError] = useState<string | null>(null);
   const [foodTiming, setFoodTiming] = useState<FoodTiming>(
     initial?.foodTiming ?? "any"
   );
@@ -33,11 +34,12 @@ export function MedicationForm({ initial, onSubmit, onCancel }: MedicationFormPr
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const scheduleTimes = times
-      .split(",")
-      .map((t) => t.trim())
-      .filter(Boolean);
-    if (!name || !dosage || scheduleTimes.length === 0) return;
+    setError(null);
+    const scheduleTimes = times.filter(Boolean);
+    if (scheduleTimes.length === 0) {
+      setError("服用時間を1つ以上設定してください");
+      return;
+    }
     setLoading(true);
     try {
       await onSubmit({
@@ -47,6 +49,8 @@ export function MedicationForm({ initial, onSubmit, onCancel }: MedicationFormPr
         foodTiming,
         contraindications: contra || undefined,
       });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "保存に失敗しました");
     } finally {
       setLoading(false);
     }
@@ -67,15 +71,41 @@ export function MedicationForm({ initial, onSubmit, onCancel }: MedicationFormPr
           required
         />
       </div>
-      <div>
-        <label className="text-sm font-medium">服用時間（カンマ区切り）</label>
-        <Input
-          value={times}
-          onChange={(e) => setTimes(e.target.value)}
-          placeholder="08:00, 12:00, 20:00"
-          required
-        />
-      </div>
+      <fieldset>
+        <legend className="text-sm font-medium">服用時間</legend>
+        <div className="space-y-2">
+          {times.map((time, i) => (
+            <div key={i} className="flex gap-2">
+              <Input
+                type="time"
+                value={time}
+                aria-label={`服用時間 ${i + 1}`}
+                onChange={(e) =>
+                  setTimes(times.map((t, j) => (j === i ? e.target.value : t)))
+                }
+                required
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                aria-label={`服用時間 ${i + 1} を削除`}
+                onClick={() => setTimes(times.filter((_, j) => j !== i))}
+              >
+                削除
+              </Button>
+            </div>
+          ))}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={times.length >= 24}
+            onClick={() => setTimes([...times, ""])}
+          >
+            時間を追加
+          </Button>
+        </div>
+      </fieldset>
       <div>
         <label className="text-sm font-medium">食事との関係</label>
         <select
@@ -98,6 +128,11 @@ export function MedicationForm({ initial, onSubmit, onCancel }: MedicationFormPr
           placeholder="例: 牛乳と同時服用不可"
         />
       </div>
+      {error && (
+        <p role="alert" className="text-sm text-amber-700 bg-amber-50 p-2 rounded-lg">
+          {error}
+        </p>
+      )}
       <div className="flex gap-2">
         <Button type="submit" variant="rose" disabled={loading} className="flex-1">
           保存

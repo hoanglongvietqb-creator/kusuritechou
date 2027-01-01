@@ -2,49 +2,84 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { MedCard, type Medication } from "@/components/medications/MedCard";
+import { MedCard, type Dose, type Medication } from "@/components/medications/MedCard";
 import { MedicationForm } from "@/components/medications/MedicationForm";
 import { Plus } from "lucide-react";
 import Link from "next/link";
-import { formatTokyo } from "@/lib/timezone";
+
+const EARLY_CONFIRM_MS = 2 * 60 * 60 * 1000;
 
 export default function MedicationsPage() {
   const [meds, setMeds] = useState<Medication[]>([]);
-  const [logs, setLogs] = useState<Record<string, string>>({});
+  const [loadError, setLoadError] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Medication | null>(null);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
-    const res = await fetch("/api/medications");
-    const data = await res.json();
-    setMeds(data);
-    setLoading(false);
+    try {
+      const res = await fetch("/api/medications");
+      if (!res.ok) throw new Error();
+      setMeds(await res.json());
+      setLoadError(false);
+    } catch {
+      setLoadError(true);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
     load();
-    const dateStr = new Date().toLocaleDateString("en-CA", {
-      timeZone: "Asia/Tokyo",
-    });
-    fetch(`/api/dashboard`)
-      .then((r) => r.json())
-      .then(() => {});
+    // An installed PWA can stay open overnight; refresh when it comes back.
+    const onVisible = () => {
+      if (document.visibilityState === "visible") load();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
   }, [load]);
 
-  async function checkIn(id: string) {
-    const res = await fetch(`/api/medications/${id}/log`, { method: "POST" });
-    const data = await res.json();
-    if (!res.ok) {
-      if (data.error === "duplicate") {
-        throw new Error(data.message);
-      }
-      throw new Error(data.error ?? "失敗しました");
+  async function checkIn(med: Medication, dose: Dose) {
+    const early = new Date(dose.at).getTime() - Date.now() > EARLY_CONFIRM_MS;
+    if (
+      early &&
+      !confirm(`${dose.time}の予定までまだ時間があります。服用済みにしますか？`)
+    ) {
+      return;
     }
-    setLogs((prev) => ({
-      ...prev,
-      [id]: formatTokyo(new Date(data.takenAt), "HH:mm"),
-    }));
+
+    const send = async (force: boolean) => {
+      const res = await fetch(`/api/medications/${med.id}/log`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          slotDate: dose.date,
+          slotTime: dose.time,
+          force,
+        }),
+      });
+      return { ok: res.ok, data: await res.json() };
+    };
+
+    let result = await send(false);
+    if (result.data.error === "duplicate") {
+      if (!confirm(`${result.data.message}\nそれでも記録しますか？`)) return;
+      result = await send(true);
+    }
+    await load();
+    if (!result.ok) {
+      throw new Error(result.data.message ?? result.data.error ?? "失敗しました");
+    }
+  }
+
+  async function undo(med: Medication, dose: Dose) {
+    if (!confirm(`${dose.time}の服用記録を取り消しますか？`)) return;
+    const res = await fetch(
+      `/api/medications/${med.id}/log?logId=${dose.logId}`,
+      { method: "DELETE" }
+    );
+    if (!res.ok) throw new Error("取り消しに失敗しました");
+    await load();
   }
 
   async function saveMed(body: {
@@ -56,11 +91,15 @@ export default function MedicationsPage() {
   }) {
     const url = editing ? `/api/medications/${editing.id}` : "/api/medications";
     const method = editing ? "PUT" : "POST";
-    await fetch(url, {
+    const res = await fetch(url, {
       method,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
+    if (!res.ok) {
+      const data = await res.json().catch(() => null);
+      throw new Error(data?.error ?? "保存に失敗しました");
+    }
     setShowForm(false);
     setEditing(null);
     load();
@@ -94,6 +133,7 @@ export default function MedicationsPage() {
 
       {(showForm || editing) && (
         <MedicationForm
+          key={editing?.id ?? "new"}
           initial={editing ?? undefined}
           onSubmit={saveMed}
           onCancel={() => {
@@ -103,20 +143,28 @@ export default function MedicationsPage() {
         />
       )}
 
+      {loadError && (
+        <p role="alert" className="text-sm text-amber-700 bg-amber-50 p-3 rounded-lg">
+          読み込めませんでした。通信状況を確認して、画面を開き直してください。
+        </p>
+      )}
+
       {loading ? (
         <p className="text-muted text-center">読み込み中...</p>
       ) : meds.length === 0 ? (
+        !loadError && (
         <p className="text-muted text-center py-8">
           薬が登録されていません。追加ボタンから登録してください。
         </p>
+        )
       ) : (
         <div className="space-y-4">
           {meds.map((med) => (
             <MedCard
               key={med.id}
               med={med}
-              lastTakenAt={logs[med.id]}
               onCheckIn={checkIn}
+              onUndo={undo}
               onEdit={(m) => {
                 setEditing(m);
                 setShowForm(false);

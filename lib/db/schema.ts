@@ -80,16 +80,29 @@ export const medications = pgTable("medications", {
   createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
 });
 
-export const medLogs = pgTable("med_logs", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  userId: uuid("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  medicationId: uuid("medication_id")
-    .notNull()
-    .references(() => medications.id, { onDelete: "cascade" }),
-  takenAt: timestamp("taken_at", { mode: "date" }).notNull(),
-});
+export const medLogs = pgTable(
+  "med_logs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    medicationId: uuid("medication_id")
+      .notNull()
+      .references(() => medications.id, { onDelete: "cascade" }),
+    takenAt: timestamp("taken_at", { mode: "date" }).notNull(),
+    // The scheduled dose this log covers; null for logs made before slots existed.
+    slotDate: date("slot_date", { mode: "string" }),
+    slotTime: text("slot_time"),
+  },
+  (t) => [
+    uniqueIndex("med_logs_medication_slot_idx").on(
+      t.medicationId,
+      t.slotDate,
+      t.slotTime
+    ),
+  ]
+);
 
 export const hydrationSettings = pgTable(
   "hydration_settings",

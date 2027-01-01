@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, gte, lt } from "drizzle-orm";
+import { and, eq, gte } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   medications,
@@ -13,13 +13,14 @@ import {
 import { sendMedicationReminderEmail, isEmailConfigured } from "@/lib/email";
 import { getOrCreateNotificationPreferences } from "@/lib/notification-prefs";
 import {
+  dueReminder,
+  getDoseOccurrences,
   getNowMinutesTokyo,
   isInQuietHours,
-  isSlotTakenToday,
-  parseTimeToMinutes,
+  startOfYesterdayTokyo,
 } from "@/lib/med-slots";
 import { sendPushToUser, isPushConfigured } from "@/lib/push";
-import { todayDateStringTokyo } from "@/lib/timezone";
+import { formatTokyo } from "@/lib/timezone";
 
 export type ReminderToSend = {
   userId: string;
@@ -30,20 +31,6 @@ export type ReminderToSend = {
   type: NotificationType;
   bucketKey: string;
 };
-
-const PRE_WINDOW = 3;
-const GRACE_MINUTES = 15;
-
-function getTodayBounds(dateStr: string) {
-  const start = new Date(`${dateStr}T00:00:00+09:00`);
-  const end = new Date(`${dateStr}T23:59:59.999+09:00`);
-  return { start, end };
-}
-
-function formatHourBucket(now: Date): string {
-  const d = new Date(now.toLocaleString("en-US", { timeZone: "Asia/Tokyo" }));
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}T${String(d.getHours()).padStart(2, "0")}`;
-}
 
 async function alreadySent(
   userId: string,
@@ -89,72 +76,55 @@ async function recordSent(
 }
 
 export async function collectReminders(now = new Date()): Promise<ReminderToSend[]> {
-  const dateStr = todayDateStringTokyo();
-  const { start, end } = getTodayBounds(dateStr);
   const nowMinutes = getNowMinutesTokyo(now);
-  const hourBucket = formatHourBucket(now);
+  const hourBucket = formatTokyo(now, "yyyy-MM-dd'T'HH");
 
-  const allMeds = await db.select().from(medications);
-  const allUsers = await db
-    .select({ id: users.id, email: users.email })
-    .from(users);
+  const [allMeds, allUsers, allLogs] = await Promise.all([
+    db.select().from(medications),
+    db.select({ id: users.id, email: users.email }).from(users),
+    db
+      .select()
+      .from(medLogs)
+      .where(gte(medLogs.takenAt, startOfYesterdayTokyo(now))),
+  ]);
 
   const userEmailMap = new Map(allUsers.map((u) => [u.id, u.email]));
+  const logsByMed = new Map<string, typeof allLogs>();
+  for (const log of allLogs) {
+    const list = logsByMed.get(log.medicationId);
+    if (list) list.push(log);
+    else logsByMed.set(log.medicationId, [log]);
+  }
   const reminders: ReminderToSend[] = [];
 
   for (const med of allMeds) {
     const email = userEmailMap.get(med.userId);
     if (!email) continue;
 
+    const due = getDoseOccurrences(med, logsByMed.get(med.id) ?? [], now)
+      .map((dose) => ({ dose, type: dueReminder(dose, med.createdAt, now) }))
+      .filter((d) => d.type !== null);
+    if (due.length === 0) continue;
+
     const prefs = await getOrCreateNotificationPreferences(med.userId);
     if (isInQuietHours(nowMinutes, prefs.quietHoursStart, prefs.quietHoursEnd)) {
       continue;
     }
 
-    const logs = await db
-      .select()
-      .from(medLogs)
-      .where(
-        and(
-          eq(medLogs.userId, med.userId),
-          eq(medLogs.medicationId, med.id),
-          gte(medLogs.takenAt, start),
-          lt(medLogs.takenAt, new Date(end.getTime() + 1))
-        )
-      );
-
-    for (const slotTime of med.scheduleTimes as string[]) {
-      if (isSlotTakenToday(logs, med.id, slotTime, dateStr)) continue;
-
-      const slotMinutes = parseTimeToMinutes(slotTime);
-      const preTarget = slotMinutes - 5;
-
-      if (
-        prefs.preDoseEnabled &&
-        Math.abs(nowMinutes - preTarget) <= PRE_WINDOW
-      ) {
-        reminders.push({
-          userId: med.userId,
-          email,
-          medicationId: med.id,
-          medName: med.name,
-          slotTime,
-          type: "pre_dose",
-          bucketKey: dateStr,
-        });
-      }
-
-      if (prefs.overdueEnabled && nowMinutes >= slotMinutes + GRACE_MINUTES) {
-        reminders.push({
-          userId: med.userId,
-          email,
-          medicationId: med.id,
-          medName: med.name,
-          slotTime,
-          type: "overdue_hourly",
-          bucketKey: `${dateStr}:${hourBucket}`,
-        });
-      }
+    for (const { dose, type } of due) {
+      if (!type) continue;
+      if (type === "pre_dose" && !prefs.preDoseEnabled) continue;
+      if (type === "overdue_hourly" && !prefs.overdueEnabled) continue;
+      reminders.push({
+        userId: med.userId,
+        email,
+        medicationId: med.id,
+        medName: med.name,
+        slotTime: dose.time,
+        type,
+        bucketKey:
+          type === "pre_dose" ? dose.date : `${dose.date}:${hourBucket}`,
+      });
     }
   }
 

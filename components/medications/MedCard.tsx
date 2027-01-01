@@ -4,41 +4,59 @@ import { useState } from "react";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { FOOD_TIMING_LABEL } from "@/lib/constants";
+import { formatTokyo } from "@/lib/timezone";
 import type { FoodTiming } from "@/lib/db/schema";
-import { Clock, AlertTriangle } from "lucide-react";
+import { AlertTriangle, Check } from "lucide-react";
+
+export type Dose = {
+  date: string;
+  time: string;
+  at: string;
+  takenAt: string | null;
+  logId: string | null;
+};
 
 export type Medication = {
   id: string;
   name: string;
   dosage: string;
   scheduleTimes: string[];
+  hasInvalidTimes: boolean;
+  doses: Dose[];
   foodTiming: FoodTiming;
   contraindications: string | null;
 };
 
 type MedCardProps = {
   med: Medication;
-  lastTakenAt?: string | null;
-  onCheckIn: (id: string) => Promise<void>;
+  onCheckIn: (med: Medication, dose: Dose) => Promise<void>;
+  onUndo: (med: Medication, dose: Dose) => Promise<void>;
   onEdit?: (med: Medication) => void;
   onDelete?: (id: string) => void;
 };
 
+function doseLabel(dose: Dose) {
+  const today = formatTokyo(new Date(), "yyyy-MM-dd");
+  if (dose.date < today) return `昨日 ${dose.time}`;
+  if (dose.date > today) return `明日 ${dose.time}`;
+  return dose.time;
+}
+
 export function MedCard({
   med,
-  lastTakenAt,
   onCheckIn,
+  onUndo,
   onEdit,
   onDelete,
 }: MedCardProps) {
   const [loading, setLoading] = useState(false);
   const [warning, setWarning] = useState<string | null>(null);
 
-  async function handleCheckIn() {
+  async function run(action: () => Promise<void>) {
     setLoading(true);
     setWarning(null);
     try {
-      await onCheckIn(med.id);
+      await action();
     } catch (e) {
       setWarning(e instanceof Error ? e.message : "記録に失敗しました");
     } finally {
@@ -48,23 +66,9 @@ export function MedCard({
 
   return (
     <Card className="border-rose-med/30">
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <CardTitle className="text-rose-med-dark">{med.name}</CardTitle>
-          <p className="text-sm text-muted mt-1">{med.dosage}</p>
-        </div>
-        {lastTakenAt && (
-          <span className="flex items-center gap-1 text-xs text-emerald-nut-dark bg-emerald-50 px-2 py-1 rounded-lg">
-            <Clock className="h-3 w-3" />
-            {lastTakenAt}
-          </span>
-        )}
-      </div>
-      <p className="text-sm mt-2">
-        服用時間: {(med.scheduleTimes as string[]).join(" · ")}
-      </p>
-      <p className="text-sm text-muted">
-        {FOOD_TIMING_LABEL[med.foodTiming]}
+      <CardTitle className="text-rose-med-dark">{med.name}</CardTitle>
+      <p className="text-sm text-muted mt-1">
+        {med.dosage} · {FOOD_TIMING_LABEL[med.foodTiming]}
       </p>
       {med.contraindications && (
         <p className="text-xs text-amber-700 mt-2 flex gap-1">
@@ -72,20 +76,58 @@ export function MedCard({
           {med.contraindications}
         </p>
       )}
-      {warning && (
+      {med.hasInvalidTimes && (
         <p className="text-xs text-amber-700 mt-2 bg-amber-50 p-2 rounded-lg">
+          読み取れない服用時間があり、通知されません。「編集」から時間を設定し直してください。
+        </p>
+      )}
+      <ul className="mt-3 divide-y divide-border">
+        {med.doses.map((dose) => {
+          const label = doseLabel(dose);
+          return (
+            <li
+              key={`${dose.date}-${dose.time}`}
+              className="flex items-center justify-between gap-2 py-2"
+            >
+              <span className="font-medium">{label}</span>
+              {dose.takenAt ? (
+                <span className="flex items-center gap-1 text-sm text-emerald-nut-dark">
+                  <Check className="h-4 w-4" aria-hidden />
+                  {formatTokyo(new Date(dose.takenAt), "HH:mm")} 服用
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-muted"
+                    disabled={loading}
+                    aria-label={`${med.name} ${label}の記録を取り消す`}
+                    onClick={() => run(() => onUndo(med, dose))}
+                  >
+                    取消
+                  </Button>
+                </span>
+              ) : (
+                <Button
+                  variant="rose"
+                  disabled={loading}
+                  aria-label={`${med.name} ${label}を服用済みにする`}
+                  onClick={() => run(() => onCheckIn(med, dose))}
+                >
+                  服用済みにする
+                </Button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {warning && (
+        <p
+          role="alert"
+          className="text-xs text-amber-700 mt-2 bg-amber-50 p-2 rounded-lg"
+        >
           {warning}
         </p>
       )}
-      <div className="flex gap-2 mt-4">
-        <Button
-          variant="rose"
-          className="flex-1"
-          disabled={loading}
-          onClick={handleCheckIn}
-        >
-          服用済み
-        </Button>
+      <div className="flex justify-end gap-2 mt-2">
         {onEdit && (
           <Button variant="outline" size="sm" onClick={() => onEdit(med)}>
             編集

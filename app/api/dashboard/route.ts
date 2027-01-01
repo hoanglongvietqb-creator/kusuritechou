@@ -17,6 +17,7 @@ import {
   type DayPeriod,
 } from "@/lib/timezone";
 import { FOOD_TIMING_LABEL } from "@/lib/constants";
+import { getDoseOccurrences, startOfYesterdayTokyo } from "@/lib/med-slots";
 
 function getTodayBounds() {
   const dateStr = todayDateStringTokyo();
@@ -29,6 +30,7 @@ export async function GET() {
   const authResult = await requireUser();
   if ("error" in authResult) return authResult.error;
 
+  const now = new Date();
   const { start, end, dateStr } = getTodayBounds();
 
   const [meds, logs, waterLogs, meals, settings] = await Promise.all([
@@ -39,8 +41,7 @@ export async function GET() {
       .where(
         and(
           eq(medLogs.userId, authResult.userId),
-          gte(medLogs.takenAt, start),
-          lt(medLogs.takenAt, end)
+          gte(medLogs.takenAt, startOfYesterdayTokyo(now))
         )
       ),
     db
@@ -85,38 +86,19 @@ export async function GET() {
     medicationId?: string;
   };
 
-  const now = new Date();
-  const nowMinutes =
-    parseInt(formatTokyo(now, "H"), 10) * 60 +
-    parseInt(formatTokyo(now, "m"), 10);
+  const overdueBefore = new Date(now.getTime() - 30 * 60 * 1000);
 
   const items: ScheduleItem[] = [];
 
   for (const med of meds) {
-    for (const time of med.scheduleTimes as string[]) {
-      const [h, m] = time.split(":").map(Number);
-      const slotMinutes = h * 60 + (m ?? 0);
-      const taken = logs.some(
-        (l) =>
-          l.medicationId === med.id &&
-          formatTokyo(l.takenAt, "HH:mm") ===
-            formatTokyo(
-              new Date(`${dateStr}T${time}:00+09:00`),
-              "HH:mm"
-            )
-      );
-      const takenAny = logs.some((l) => l.medicationId === med.id);
-      let status: ScheduleItem["status"] = "pending";
-      if (taken || (takenAny && logs.find((l) => l.medicationId === med.id))) {
-        const lastLog = logs
-          .filter((l) => l.medicationId === med.id)
-          .sort((a, b) => b.takenAt.getTime() - a.takenAt.getTime())[0];
-        if (lastLog) {
-          status = "done";
-        }
-      }
-      if (!takenAny && slotMinutes < nowMinutes - 30) status = "overdue";
-      else if (takenAny) status = "done";
+    for (const dose of getDoseOccurrences(med, logs, now)) {
+      if (dose.date !== dateStr) continue;
+      const { time } = dose;
+      const status: ScheduleItem["status"] = dose.takenAt
+        ? "done"
+        : dose.at < overdueBefore && dose.at >= med.createdAt
+          ? "overdue"
+          : "pending";
 
       items.push({
         type: "medication",

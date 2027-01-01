@@ -1,17 +1,9 @@
 import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
-import { z } from "zod";
 import { requireUser } from "@/lib/api-auth";
 import { db } from "@/lib/db";
 import { medications } from "@/lib/db/schema";
-
-const medSchema = z.object({
-  name: z.string().min(1),
-  dosage: z.string().min(1),
-  scheduleTimes: z.array(z.string()).min(1),
-  foodTiming: z.enum(["before_meal", "after_meal", "empty_stomach", "any"]),
-  contraindications: z.string().optional(),
-});
+import { medSchema } from "@/lib/med-schema";
 
 export async function PUT(
   req: Request,
