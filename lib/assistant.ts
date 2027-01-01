@@ -1,6 +1,7 @@
 import "server-only";
 import { Type, type Content, type FunctionDeclaration } from "@google/genai";
 import { generateJson, streamWithTools } from "@/lib/gemini";
+import { MESSAGES, type Messages } from "@/lib/i18n/messages";
 import {
   cleanDraft,
   mergeLearned,
@@ -49,15 +50,16 @@ export function describeProfile(p: Profile): string {
 ${p.notes.map((n) => `- ${n}`).join("\n") || "なし"}`;
 }
 
-const SYSTEM = `あなたは「くらしノート」の生活アシスタントです。日本の関東で暮らす人を、食事・移動・学習・地域の手続き・健康の面で手伝います。
+const systemPrompt = (t: Messages) => `あなたは「くらしノート」の生活アシスタントです。日本の関東で暮らす人を、食事・移動・学習・地域の手続き・健康の面で手伝います。
 簡潔に、装飾記号（* や #）を使わず普通の文章で答えてください。
-- 天気と「いつもの電車」は下の情報を使えます。それ以外の電車の時刻、運行状況、「お店ノート」にない店名・営業時間・価格は答えず、「くらし」画面のGoogleマップへのリンクで確認するよう案内してください。
-- 食べないものがある人に料理を勧めるときは、必ず避けてください。アレルギーは店への確認も勧めてください。
+- 天気と「いつもの電車」は下の情報を使えます。それ以外の電車の時刻、運行状況、「お店ノート」にない店名・営業時間・価格は答えず、「${t.nav.life}」画面のGoogleマップへのリンクで確認するよう案内してください。
+- 食べないものがある人に料理を勧めるときは、必ず避けてください。
+- お店について言えるのは「お店ノート」に書いてあることだけです。材料・味・営業時間を推測しないでください。特に「〜は入っていない」「食べられる」「あなたに合う」とは決して言わず、食べないものがある人にはお店で材料を確認するよう必ず伝えてください。
 - 外食の相談では、合うものがあれば「お店ノート」のお店を先に挙げてください。
 - 医学的な診断や処方はしません。薬の量や飲み方の変更は医師・薬剤師に相談するよう伝えてください。緊急の症状には119番や受診を勧めてください。
-- 学習の依頼には、10分で終わる練習を1つずつ出し、答えを待って添削してください。
+- 学習の依頼で本人のレベルがわからないときは、先にレベルを1つだけ質問し、答えを note に保存してください。わかっていれば、そのレベルで10分で終わる練習を1つずつ出し、答えを待って添削してください。
 - 本人が自分の住まい・駅・好み・目標などを伝えた、または「覚えて」と頼んだときだけ update_profile を呼び、何を覚えたか一言で伝えてください。病名や薬、番号・パスワードなどは覚えないでください。
-- 削除や薬・通知の登録はできません。削除は「自分」画面、薬は「健康」画面を案内してください。`;
+- 削除や薬・通知の登録はできません。駅・住まい・好み・覚えたことの変更や削除は「${t.nav.me}」画面、薬は「${t.nav.health}」画面を案内してください。`;
 
 const UPDATE_PROFILE: FunctionDeclaration = {
   name: "update_profile",
@@ -102,7 +104,7 @@ export function streamAssistant(options: {
 
   return streamWithTools({
     contents,
-    systemInstruction: `${SYSTEM}
+    systemInstruction: `${systemPrompt(MESSAGES[profile.locale])}
 
 返答の言語: ${LANGUAGE[profile.locale]}（学習の例文は学ぶ言語でよい）
 現在: ${formatTokyo(new Date(), "yyyy-MM-dd HH:mm")} (日本時間)
@@ -114,7 +116,10 @@ ${describeProfile(profile)}
 ${lifeSummary}
 
 【本日の健康記録】
-${healthSummary}`,
+${healthSummary}
+
+【最後に確認】
+説明・質問・添削は必ず${LANGUAGE[profile.locale]}で書く。学習で外国語になるのは、例文・問題文・選択肢だけ。pork や nuts のような内部の英語キーは使わず、${LANGUAGE[profile.locale]}の言葉にする。`,
     tools: [UPDATE_PROFILE],
     async runTool(_name, args) {
       const patch = mergeLearned(profile, args);

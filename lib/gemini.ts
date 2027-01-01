@@ -16,13 +16,17 @@ function getClient() {
     throw new Error("GEMINI_API_KEY is not configured");
   }
   if (!client) {
-    client = new GoogleGenAI({ apiKey });
+    client = new GoogleGenAI({
+      apiKey,
+      // A busy model can hang for minutes; say so instead.
+      httpOptions: { timeout: 45_000 },
+    });
   }
   return client;
 }
 
 export function getGeminiModel() {
-  return process.env.GEMINI_MODEL ?? "gemini-3.8-flash";
+  return process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite";
 }
 
 export function isGeminiConfigured(): boolean {
