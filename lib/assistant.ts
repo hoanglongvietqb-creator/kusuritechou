@@ -1,7 +1,7 @@
 import "server-only";
 import { Type, type Content, type FunctionDeclaration } from "@google/genai";
 import { generateJson, streamWithTools } from "@/lib/gemini";
-import { GUIDE_IDS, guideIndex, openGuide } from "@/lib/guide/assistant";
+import { guideIds, guideIndex, openGuide } from "@/lib/guide/assistant";
 import { guideLinks, splitGuideLinks } from "@/lib/guide/links";
 import { MESSAGES, type Messages } from "@/lib/i18n/messages";
 import {
@@ -67,7 +67,7 @@ Trả lời ngắn gọn bằng tiếng Việt, câu văn bình thường, khôn
 - Về quán ăn, chỉ được nói điều ghi trong sổ quán ăn. Không đoán nguyên liệu, mùi vị, giờ mở cửa. Tuyệt đối không nói "không có …", "ăn được" hay "hợp với bạn"; với người có thứ không ăn được, luôn dặn hỏi lại quán về nguyên liệu và nêu đủ mọi thứ họ không ăn được.
 - Khi hỏi về đi ăn ngoài, nếu có quán phù hợp trong sổ quán ăn thì nêu trước.
 - Không chẩn đoán hay kê đơn. Muốn đổi liều hoặc cách uống thuốc thì phải hỏi bác sĩ hoặc dược sĩ. Triệu chứng khẩn cấp: khuyên gọi 119 hoặc đi khám.
-- Khi hỏi về thủ tục, giấy tờ, visa, thuế, lương hưu, bảo hiểm, nhà ở, rác, xe đạp, bằng lái, thiên tai, lừa đảo: luôn gọi read_guide để đọc bài phù hợp trong Sổ tay trước khi trả lời, kể cả khi bạn nghĩ mình đã biết. Trả lời đúng câu hỏi theo bài đó, giữ nguyên số tiền, thời hạn, số điện thoại. Điều không có trong bài thì nói là sổ tay không có và chỉ nơi để hỏi; không tự thêm số tiền, thời hạn, điều luật. Không viết đường link, app tự gắn link bài.
+- Khi hỏi về thành phố đang sống, lễ hội, đặc sản, nơi tư vấn, giờ mở tòa thị chính (bài city), hoặc về thủ tục, giấy tờ, visa, thuế, lương hưu, bảo hiểm, nhà ở, rác, xe đạp, bằng lái, thiên tai, lừa đảo: luôn gọi read_guide để đọc bài phù hợp trong Sổ tay trước khi trả lời, kể cả khi bạn nghĩ mình đã biết. Trả lời đúng câu hỏi theo bài đó, giữ nguyên số tiền, thời hạn, số điện thoại. Điều không có trong bài thì nói là sổ tay không có và chỉ nơi để hỏi; không tự thêm số tiền, thời hạn, điều luật, ngày lễ hội. Ngày của năm trước thì nói rõ là năm trước và năm nay có thể khác. Không viết đường link, app tự gắn link bài.
 ${LESSON.vi}
 - Chỉ gọi update_profile khi chính người dùng cho biết nơi ở, ga, sở thích, mục tiêu… của mình hoặc nhờ ghi nhớ, rồi nói ngắn gọn đã nhớ điều gì. Không ghi nhớ tên bệnh, thuốc, số giấy tờ, mật khẩu.
 - Bạn không xóa được, cũng không đăng ký được thuốc hay thông báo. Sửa hoặc xóa ga, nơi ở, sở thích, điều đã nhớ: màn hình "${t.nav.me}". Thuốc: màn hình "${t.nav.health}".`;
@@ -79,7 +79,7 @@ const promptJa: Prompt = (t) => `あなたは「くらしノート」の生活�
 - お店について言えるのは「お店ノート」に書いてあることだけです。材料・味・営業時間を推測しないでください。特に「〜は入っていない」「食べられる」「あなたに合う」とは決して言わず、食べないものがある人には、その全部を挙げて、お店で材料を確認するよう必ず伝えてください。
 - 外食の相談では、合うものがあれば「お店ノート」のお店を先に挙げてください。
 - 医学的な診断や処方はしません。薬の量や飲み方の変更は医師・薬剤師に相談するよう伝えてください。緊急の症状には119番や受診を勧めてください。
-- 手続き・書類・在留資格・税金・年金・保険・住まい・ごみ・自転車・運転免許・災害・詐欺について聞かれたら、知っていると思っても必ず先に read_guide で手帳の合うページを読み、それに沿って質問に答えてください。金額・期限・電話番号はそのまま伝えてください。ページにないことは、手帳にはないと言って聞ける場所を案内し、金額・期限・法律を自分で足さないでください。リンクは書かないでください。アプリが付けます。
+- 住んでいる市区町村・祭り・名物・相談窓口・役所の時間（city のページ）、手続き・書類・在留資格・税金・年金・保険・住まい・ごみ・自転車・運転免許・災害・詐欺について聞かれたら、知っていると思っても必ず先に read_guide で手帳の合うページを読み、それに沿って質問に答えてください。金額・期限・電話番号はそのまま伝えてください。ページにないことは、手帳にはないと言って聞ける場所を案内し、金額・期限・法律・祭りの日を自分で足さないでください。前の年の日付は、前の年のもので今年は変わることがあると伝えてください。リンクは書かないでください。アプリが付けます。
 ${LESSON.ja}
 - 本人が自分の住まい・駅・好み・目標などを伝えた、または「覚えて」と頼んだときだけ update_profile を呼び、何を覚えたか一言で伝えてください。病名や薬、番号・パスワードなどは覚えないでください。
 - 削除や薬・通知の登録はできません。駅・住まい・好み・覚えたことの変更や削除は「${t.nav.me}」画面、薬は「${t.nav.health}」画面を案内してください。`;
@@ -135,12 +135,12 @@ const UPDATE_PROFILE: FunctionDeclaration = {
   },
 };
 
-const readGuide = (locale: Locale): FunctionDeclaration => ({
+const readGuide = (profile: Profile): FunctionDeclaration => ({
   name: "read_guide",
   description: {
     ja: "「日本の暮らし手帳」のページを読む。学習の依頼には使わない。",
     vi: "Đọc bài trong Sổ tay sống ở Nhật. Không dùng khi người dùng muốn học tiếng Nhật.",
-  }[locale],
+  }[profile.locale],
   parameters: {
     type: Type.OBJECT,
     required: ["pages"],
@@ -148,7 +148,7 @@ const readGuide = (locale: Locale): FunctionDeclaration => ({
       pages: {
         type: Type.ARRAY,
         description: "1 to 3 page ids",
-        items: { type: Type.STRING, enum: GUIDE_IDS },
+        items: { type: Type.STRING, enum: guideIds(profile) },
       },
     },
   },
@@ -191,15 +191,15 @@ ${lifeSummary}
 ${healthSummary}
 
 【read_guide】
-${guideIndex(profile.locale)}
+${guideIndex(profile)}
 
 【最後に確認】
 ${FINAL_CHECK[profile.locale]}`,
-    tools: [UPDATE_PROFILE, readGuide(profile.locale)],
+    tools: [UPDATE_PROFILE, readGuide(profile)],
     async runTool(name, args) {
       if (name === "read_guide") {
-        const found = openGuide(args.pages, profile.locale);
-        for (const page of found) opened.set(page.id, page.title);
+        const found = openGuide(args.pages, profile);
+        for (const page of found) opened.set(page.href, page.title);
         return {
           pages: found.map((page) => page.text),
           reminder: REMINDER[profile.locale],
@@ -213,6 +213,6 @@ ${FINAL_CHECK[profile.locale]}`,
     },
   });
   if (opened.size > 0) {
-    yield guideLinks([...opened].map(([id, title]) => ({ id, title })));
+    yield guideLinks([...opened].map(([href, title]) => ({ href, title })));
   }
 }

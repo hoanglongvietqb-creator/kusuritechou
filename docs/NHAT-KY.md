@@ -84,7 +84,12 @@ App lớn: trợ lý sống ở Nhật, cá nhân hóa theo từng account. Uố
   - Câu hỏi có đọc sổ tay tốn 2 yêu cầu Gemini.
   - `npm test` trước đây bỏ sót `lib/guide/*.test.ts`; giờ chạy mọi `lib/*/*.test.ts` (82 bài).
   - Còn tồn tại: gửi nguyên câu tiếng Nhật để sửa thì 2/8 lần AI vẫn giải thích bằng tiếng Nhật.
-- Đang làm: phần 5, Thành phố của tôi, phiên kia, nhánh `feat/city` ở `~/Projects/kurashi-i18n`.
+- 2027-01-02: Xong phần 5, **Thành phố của tôi** (`/life/city`, phiên kia làm, dcc1c87), đã gộp, **chưa push**.
+  - 8 nơi: Shinjuku, Edogawa, Yokohama, Kawaguchi, Chiba, Tsukuba, Utsunomiya, Isesaki. Dữ liệu ở `lib/city/cities/`, ngày kiểm tra `CITY_CHECKED_ON`. Nơi chưa có trang thì hiện link tìm nơi tư vấn.
+  - Mọi số điện thoại đã đối chiếu tự động với trang chính thức, mọi link đều mở được.
+  - Trợ lý đọc được trang của thành phố trong hồ sơ (bài `city` trong `read_guide`).
+  - Chưa chắc: Isesaki không công bố ngày có người nói tiếng Việt, và cách bỏ đồ lớn.
+  - Cần cập nhật ngày lễ hội khi các nơi công bố lịch 2027.
 
 ## Dừng ở đây
 
