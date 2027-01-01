@@ -19,7 +19,6 @@ import {
   stationName,
   tagLabel,
   transitUrl,
-  webSearchUrl,
   type ModuleId,
   type Profile,
 } from "@/lib/profile";
@@ -212,7 +211,6 @@ function Area({ profile }: { profile: Profile }) {
   const { today } = useTokyoNow();
   const { prefecture, city } = profile;
   const hasGarbage = !!garbage && garbage.length > 0;
-  const place = `${prefecture ? PREFECTURE_LABEL[prefecture].ja : ""} ${city ?? ""}`.trim();
   return (
     <>
       {!city && !hasGarbage && <p className="text-sm text-muted">{t.area.missing}</p>}
@@ -232,9 +230,10 @@ function Area({ profile }: { profile: Profile }) {
         <Link href="/life/area" className={cn(pill, "border-foreground bg-foreground text-white")}>
           {t.area.open}
         </Link>
-        {city ? (
-          <Out href={webSearchUrl(`${place} 役所 外国人相談 窓口`)}>{t.area.office}</Out>
-        ) : (
+        <Link href="/life/city" className={pill}>
+          {t.city.title}
+        </Link>
+        {!city && (
           <Link href="/me" className={pill}>
             {t.addInfo}
           </Link>

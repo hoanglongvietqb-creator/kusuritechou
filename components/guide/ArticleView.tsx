@@ -1,33 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { ExternalLink, Phone } from "lucide-react";
+import { PhoneCard } from "@/components/guide/PhoneCard";
+import { Sources } from "@/components/guide/Sources";
 import { askUrl } from "@/components/life/ModuleCards";
-import { telHref } from "@/lib/emergency";
 import { CHECKED_ON } from "@/lib/guide/articles";
-import type { Article, Source } from "@/lib/guide/types";
+import type { Article } from "@/lib/guide/types";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
-
-function Sources({ list }: { list: Source[] }) {
-  const { locale } = useLocale();
-  return (
-    <ul className="mt-1">
-      {list.map((source) => (
-        <li key={source.url}>
-          <a
-            href={source.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center gap-1.5 text-sm underline"
-          >
-            {source.name[locale]}
-            <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
-          </a>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 export function ArticleView({ article }: { article: Article }) {
   const { t, locale } = useLocale();
@@ -64,17 +43,7 @@ export function ArticleView({ article }: { article: Article }) {
           <ul className="mt-2 space-y-2">
             {article.phones.map((phone) => (
               <li key={phone.number}>
-                <a
-                  href={telHref(phone.number)}
-                  className="flex min-h-14 items-center gap-3 rounded-2xl border border-border bg-surface-elevated px-4 py-3"
-                >
-                  <Phone className="h-5 w-5 shrink-0 text-water-dark" aria-hidden />
-                  <span className="min-w-0">
-                    <span className="block font-medium">{phone.name[locale]}</span>
-                    <span className="block text-lg font-bold">{phone.number}</span>
-                    <span className="block text-sm text-muted">{phone.hours[locale]}</span>
-                  </span>
-                </a>
+                <PhoneCard phone={phone} />
               </li>
             ))}
           </ul>
