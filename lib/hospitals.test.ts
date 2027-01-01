@@ -18,6 +18,7 @@ const facility = (over: Partial<Facility> = {}): Facility => ({
   lon: 139,
   address: "",
   website: null,
+  phone: null,
   specialities: [],
   hours: [],
   ...over,
@@ -67,13 +68,15 @@ test("unsafe links are dropped", () => {
     specialities: ["内科"],
     hours: [["月 09:00-12:00"]],
     rows: [
-      ["A", 1, 35, 139, "", "javascript:alert(1)", [0], 0],
-      ["B", 0, 35, 139, "", "https://example.com/", [], 0],
+      ["A", 1, 35, 139, "", "javascript:alert(1)", [0], 0, ""],
+      ["B", 0, 35, 139, "", "https://example.com/", [], 0, "03-1111-1111"],
     ],
   });
   assert.equal(a.website, null);
   assert.equal(a.kind, "hospital");
   assert.deepEqual(a.specialities, ["内科"]);
+  assert.equal(a.phone, null);
+  assert.equal(b.phone, "03-1111-1111");
   assert.equal(b.website, "https://example.com/");
 });
 

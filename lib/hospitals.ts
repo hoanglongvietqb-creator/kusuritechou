@@ -15,6 +15,8 @@ export type Facility = {
   lon: number;
   address: string;
   website: string | null;
+  /** Known for most facilities in and around Kanto, see build-facilities. */
+  phone: string | null;
   specialities: string[];
   /** One line per group of days; empty when not reported. */
   hours: string[];
@@ -33,6 +35,7 @@ export type FacilityCell = {
     website: string,
     specialities: number[],
     hours: number,
+    phone: string,
   ][];
 };
 
@@ -61,7 +64,7 @@ export function cellsAround({ lat, lon }: Position, meters: number): string[] {
 
 export function unpackCell(cell: FacilityCell): Facility[] {
   return cell.rows.map(
-    ([name, isHospital, lat, lon, address, website, specialities, hours]) => ({
+    ([name, isHospital, lat, lon, address, website, specialities, hours, phone]) => ({
       name,
       kind: isHospital ? "hospital" : "clinic",
       lat,
@@ -70,6 +73,7 @@ export function unpackCell(cell: FacilityCell): Facility[] {
       website: /^https?:\/\//i.test(website) ? website : null,
       specialities: specialities.map((i) => cell.specialities[i]),
       hours: cell.hours[hours] ?? [],
+      phone: phone || null,
     })
   );
 }
