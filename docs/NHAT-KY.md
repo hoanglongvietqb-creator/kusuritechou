@@ -23,7 +23,8 @@ App lớn: trợ lý sống ở Nhật, cá nhân hóa theo từng account. Uố
 - [x] **Bước 2 – Ăn uống và Kỹ năng:** sổ quán ăn, luyện 10 phút/ngày, chuỗi ngày học
 - [ ] **Bước 2b – Tìm quán bằng HotPepper:** chờ key, cần đọc điều khoản
 - [x] **Bước 3 – Đi lại và thời tiết:** nhập chuyến hay đi, nhắc giờ ra khỏi nhà, thời tiết
-- [ ] **Bước 4 – Khu vực và giờ tàu tự động (LÀM TIẾP Ở ĐÂY):** ngày đổ rác, cảnh báo thời tiết, chọn nguồn giờ tàu Kantō
+- [x] **Bước 4a – Khu vực:** lịch đổ rác có nhắc, cảnh báo thời tiết
+- [ ] **Bước 4b – Giờ tàu tự động (LÀM TIẾP Ở ĐÂY):** chọn nguồn giờ tàu Kantō, cần đăng ký key
 - [x] **Gộp phần thuốc và dịch:** đã gộp `main` bbcc0a4 và bản dịch `feat/i18n-pages` 5473b09
 
 ## Đã làm
@@ -52,17 +53,26 @@ App lớn: trợ lý sống ở Nhật, cá nhân hóa theo từng account. Uố
   - `lib/i18n/translate.test.ts` báo lỗi khi có chữ Nhật chưa dịch.
   - Đã mở 20 trang ở cả hai ngôn ngữ, và `/emergency` khi mất mạng.
 
+- 2027-01-01: Xong bước 4a (phiên kia làm, nhánh `feat/area`).
+  - `/life/area`: lịch đổ rác tự nhập (bảng mới `garbage_days`), hằng tuần hoặc "thứ X lần 1, 3 trong tháng". Nhắc sau 20:00 tối hôm trước, từ cron đang có, gộp thành một thông báo mỗi người. Đã thử với thiết bị nhận giả, chưa thử trên điện thoại thật.
+  - Cảnh báo thời tiết: `https://www.jma.go.jp/bosai/warning/data/r8/map.json`, file mà trang chính thức của 気象庁 đang dùng (file cũ `data/warning/130000.json` đã ngừng cập nhật). Đây không phải API được cam kết ổn định: khi dữ liệu lạ hoặc cũ hơn 24 giờ, app ghi "chưa kiểm tra được" kèm link chính thức, không ghi "không có cảnh báo". Mã cảnh báo ở `lib/warning-labels.ts`.
+  - Từ mức 警報 trở lên thì hiện thanh đỏ ở đầu trang Hôm nay. Chưa gửi thông báo đẩy cho cảnh báo. Không gồm thông tin ngập từng con sông.
+  - Tên thành phố được so với danh sách chính thức (`lib/kanto-cities.json`, nhận chữ Nhật, romaji, "Quận Shinjuku"). Không chắc thì hiện theo vùng.
+  - Email (nhắc thuốc, sắp hết thuốc, đặt lại mật khẩu) theo ngôn ngữ của tài khoản.
+  - Trợ lý đọc được lịch đổ rác.
+  - Đã diễn tập nâng cấp: tạo database theo `main`, chạy SQL cuối file hai lần, không lỗi, không mất dữ liệu.
+
 ## Dừng ở đây
 
-Bước 1, 2, 3 và phần dịch đã xong, đã commit, chưa push.
+Bước 1, 2, 3, 4a và phần dịch đã xong, đã commit, chưa push.
 
 Mở lại để xem: `cd ~/Projects/kurashi-note && npm run build && AUTH_URL=http://localhost:3100 npx next start -p 3100`, rồi vào http://localhost:3100.
 
 Việc tiếp theo:
 
-1. Bước 4: khu vực và giờ tàu tự động.
-2. Còn tiếng Nhật: email, chuyên khoa hiếm của bệnh viện.
-3. Trang web thật: phiên kia báo không kết nối được database, nghi do `DATABASE_URL` trên Vercel (chưa xác nhận). Các bước xử lý ở `docs/TIEN-DO.md` trên `main`.
+1. Bước 4b: giờ tàu tự động.
+2. Còn tiếng Nhật: chuyên khoa hiếm của bệnh viện, hai thông báo lỗi trong `public/sw.js`.
+3. Trang web thật: `DATABASE_URL` đã sửa ngày 2027-01-01, đăng nhập chạy lại. Kiểm tra nhanh: `/api/health` phải trả `{"database":"ok"}`.
 
 ## Cần bạn làm
 
@@ -116,6 +126,17 @@ CREATE TABLE IF NOT EXISTS saved_trips (
   train_at text NOT NULL,
   walk_minutes integer NOT NULL,
   weekdays jsonb NOT NULL,
+  remind boolean NOT NULL DEFAULT true,
+  reminded_for date,
+  created_at timestamp NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS garbage_days (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind text NOT NULL,
+  weekdays jsonb NOT NULL,
+  weeks jsonb NOT NULL DEFAULT '[]',
   remind boolean NOT NULL DEFAULT true,
   reminded_for date,
   created_at timestamp NOT NULL DEFAULT now()

@@ -1,5 +1,12 @@
 import "server-only";
 import nodemailer from "nodemailer";
+import { translate } from "@/lib/i18n/translate";
+import type { Locale } from "@/lib/profile";
+
+const trFor =
+  (locale: Locale) =>
+  (ja: string, ...args: (string | number)[]) =>
+    translate(locale, ja, ...args);
 
 function getTransporter() {
   const host = process.env.SMTP_HOST;
@@ -37,60 +44,78 @@ export function isEmailConfigured(): boolean {
   return !!(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
 }
 
-export async function sendMedicationReminderEmail(
+const escapeHtml = (s: string) =>
+  s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+
+/** Paragraphs, then one link; the plain text carries the same. */
+async function send(
   to: string,
-  data: { medName: string; slotTime: string; type: "pre_dose" | "overdue_hourly" }
+  subject: string,
+  paragraphs: string[],
+  link: { label: string; url: string },
+  after: string[] = []
 ) {
-  const medsUrl = `${getAuthUrl()}/medications`;
-  const transporter = getTransporter();
-
-  const isPre = data.type === "pre_dose";
-  const subject = isPre
-    ? `【くらしノート】${data.slotTime}の服薬予定（5分前）`
-    : `【くらしノート】服薬の記録をお願いします`;
-  const text = isPre
-    ? `${data.medName} の服用予定（${data.slotTime}）まであと約5分です。\n\n記録はこちら: ${medsUrl}`
-    : `${data.medName}（${data.slotTime}）の服用がまだ記録されていません。\n\n今すぐ記録: ${medsUrl}`;
-
-  await transporter.sendMail({
+  const html = (lines: string[]) => lines.map((l) => `<p>${escapeHtml(l)}</p>`).join("\n");
+  await getTransporter().sendMail({
     from: getFromAddress(),
     to,
-    subject,
-    text,
-    html: `<p>${text.replace(/\n/g, "<br>")}</p><p><a href="${medsUrl}">服薬ページを開く</a></p>`,
+    subject: `【くらしノート】${subject}`,
+    text: [...paragraphs, `${link.label}: ${link.url}`, ...after].join("\n\n"),
+    html: `${html(paragraphs)}
+<p><a href="${escapeHtml(link.url)}">${escapeHtml(link.label)}</a></p>
+${html(after)}`,
   });
+}
+
+export async function sendMedicationReminderEmail(
+  to: string,
+  locale: Locale,
+  data: { medName: string; slotTime: string; type: "pre_dose" | "overdue_hourly" }
+) {
+  const tr = trFor(locale);
+  const isPre = data.type === "pre_dose";
+  await send(
+    to,
+    isPre ? tr("{0}の服薬予定（5分前）", data.slotTime) : tr("服薬の記録をお願いします"),
+    [
+      isPre
+        ? tr("{0} の服用予定（{1}）まであと約5分です。", data.medName, data.slotTime)
+        : tr("{0}（{1}）の服用がまだ記録されていません。", data.medName, data.slotTime),
+    ],
+    { label: tr("服薬ページを開く"), url: `${getAuthUrl()}/medications` }
+  );
 }
 
 export async function sendLowStockEmail(
   to: string,
+  locale: Locale,
   data: { medName: string; message: string }
 ) {
-  const medsUrl = `${getAuthUrl()}/medications`;
-  await getTransporter().sendMail({
-    from: getFromAddress(),
+  const tr = trFor(locale);
+  await send(
     to,
-    subject: "【くらしノート】お薬が残り少なくなっています",
-    text: `${data.medName} — ${data.message}。\n\n早めに受診や薬局での受け取りをご検討ください。\n残数の確認: ${medsUrl}`,
-  });
+    tr("お薬が残り少なくなっています"),
+    [
+      `${data.medName}: ${data.message}`,
+      tr("早めに受診や薬局での受け取りをご検討ください。"),
+    ],
+    { label: tr("残数を確認する"), url: `${getAuthUrl()}/medications` }
+  );
 }
 
-export async function sendPasswordResetEmail(to: string, token: string) {
-  const resetUrl = `${getAuthUrl()}/reset-password?token=${encodeURIComponent(token)}`;
-  const transporter = getTransporter();
-
-  await transporter.sendMail({
-    from: getFromAddress(),
+export async function sendPasswordResetEmail(to: string, locale: Locale, token: string) {
+  const tr = trFor(locale);
+  await send(
     to,
-    subject: "【くらしノート】パスワード再設定",
-    text: `パスワード再設定のリクエストを受け付けました。
-
-以下のリンクから新しいパスワードを設定してください（1時間有効）:
-${resetUrl}
-
-心当たりがない場合は、このメールを無視してください。`,
-    html: `<p>パスワード再設定のリクエストを受け付けました。</p>
-<p><a href="${resetUrl}">パスワードを再設定する</a></p>
-<p>リンクが開けない場合: ${resetUrl}</p>
-<p>心当たりがない場合は、このメールを無視してください。</p>`,
-  });
+    tr("パスワード再設定"),
+    [
+      tr("パスワード再設定のリクエストを受け付けました。"),
+      tr("以下のリンクから新しいパスワードを設定してください（1時間有効）。"),
+    ],
+    {
+      label: tr("パスワードを再設定する"),
+      url: `${getAuthUrl()}/reset-password?token=${encodeURIComponent(token)}`,
+    },
+    [tr("心当たりがない場合は、このメールを無視してください。")]
+  );
 }

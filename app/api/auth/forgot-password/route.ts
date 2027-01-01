@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { checkForgotRateLimit } from "@/lib/auth-rate-limit";
 import { isEmailConfigured, sendPasswordResetEmail } from "@/lib/email";
+import { getLocale } from "@/lib/i18n/server";
 import { createPasswordResetToken } from "@/lib/password-reset";
 import { findUserByEmail, normalizeEmail } from "@/lib/users";
 
@@ -41,7 +42,7 @@ export async function POST(req: Request) {
     const user = await findUserByEmail(email);
     if (user?.passwordHash && user.status === "active") {
       const token = await createPasswordResetToken(user.id);
-      await sendPasswordResetEmail(user.email, token);
+      await sendPasswordResetEmail(user.email, await getLocale(user.id), token);
     }
 
     return NextResponse.json({ message: SUCCESS_MSG });

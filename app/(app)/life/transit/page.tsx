@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ExternalLink, Trash2 } from "lucide-react";
+import { useWeekdayNames, WEEK, WeekdayPicker } from "@/components/life/WeekdayPicker";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -11,23 +12,6 @@ import { transitUrl, type Profile } from "@/lib/profile";
 import { leaveAt, type Trip } from "@/lib/trips";
 import { useProfile } from "@/lib/use-profile";
 import { upcoming, useTokyoNow, useTrips } from "@/lib/use-trips";
-import { cn } from "@/lib/utils";
-
-// Monday first, as on a Japanese or Vietnamese timetable.
-const WEEK = [1, 2, 3, 4, 5, 6, 0];
-
-function useWeekdayNames() {
-  const { locale } = useLocale();
-  const names = (weekday: "narrow" | "long") => {
-    const format = new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "ja-JP", {
-      weekday,
-      timeZone: "UTC",
-    });
-    // 2027-01-03 is a Sunday
-    return (day: number) => format.format(new Date(Date.UTC(2027, 0, 3 + day)));
-  };
-  return { short: names("narrow"), long: names("long") };
-}
 
 function TripForm({
   profile,
@@ -39,7 +23,6 @@ function TripForm({
   onSave: (trip: Omit<Trip, "id">) => Promise<boolean>;
 }) {
   const { t } = useLocale();
-  const names = useWeekdayNames();
   const [from, setFrom] = useState(profile.homeStation ?? "");
   const [to, setTo] = useState(profile.workStation ?? "");
   const [trainAt, setTrainAt] = useState("");
@@ -92,28 +75,7 @@ function TripForm({
       )}
       <fieldset>
         <legend className="text-sm font-medium">{t.transit.days}</legend>
-        <div className="mt-2 grid grid-cols-7 gap-1">
-          {WEEK.map((day) => {
-            const on = weekdays.includes(day);
-            return (
-              <button
-                key={day}
-                type="button"
-                aria-pressed={on}
-                aria-label={names.long(day)}
-                onClick={() =>
-                  setWeekdays(on ? weekdays.filter((d) => d !== day) : [...weekdays, day])
-                }
-                className={cn(
-                  "h-11 rounded-full border text-sm",
-                  on ? "border-foreground bg-foreground text-white" : "border-border"
-                )}
-              >
-                {names.short(day)}
-              </button>
-            );
-          })}
-        </div>
+        <WeekdayPicker value={weekdays} onChange={setWeekdays} />
       </fieldset>
       <label className="flex min-h-11 items-center gap-3 text-sm">
         <input

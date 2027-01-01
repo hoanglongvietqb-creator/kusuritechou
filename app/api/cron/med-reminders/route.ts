@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { processGarbageReminders } from "@/lib/garbage-reminders";
 import { processMedicationReminders } from "@/lib/med-reminders";
 import { processStockReminders } from "@/lib/stock-reminders";
 import { processTripReminders } from "@/lib/trip-reminders";
@@ -19,7 +20,11 @@ export async function GET(req: Request) {
       console.error("cron/trips", e);
       return { tripsSent: 0 };
     });
-    return NextResponse.json({ ok: true, ...result, ...stock, ...trips });
+    const garbage = await processGarbageReminders().catch((e) => {
+      console.error("cron/garbage", e);
+      return { garbageSent: 0 };
+    });
+    return NextResponse.json({ ok: true, ...result, ...stock, ...trips, ...garbage });
   } catch (e) {
     console.error("cron/med-reminders", e);
     return NextResponse.json({ error: "Failed" }, { status: 500 });

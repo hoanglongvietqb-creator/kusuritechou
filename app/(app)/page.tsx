@@ -8,6 +8,7 @@ import { useAccount } from "@/components/AccountGuard";
 import { HealthCard } from "@/components/life/HealthCard";
 import { HelpLinks } from "@/components/life/HelpLinks";
 import { ModuleCard } from "@/components/life/ModuleCards";
+import { WarningBanner } from "@/components/life/Warnings";
 import { WeatherLine } from "@/components/life/WeatherLine";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -56,6 +57,7 @@ export default function TodayPage() {
         <h1 className="text-2xl font-bold first-letter:uppercase">{date}</h1>
         {profile.prefecture && <WeatherLine prefecture={profile.prefecture} />}
       </header>
+      {profile.prefecture && <WarningBanner />}
 
       <form
         className="flex gap-2"

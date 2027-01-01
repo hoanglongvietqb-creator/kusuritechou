@@ -124,6 +124,21 @@ export const savedTrips = pgTable("saved_trips", {
   createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
 });
 
+/** Rubbish collection as printed on the local calendar; see lib/garbage.ts. */
+export const garbageDays = pgTable("garbage_days", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(),
+  weekdays: jsonb("weekdays").$type<number[]>().notNull(),
+  weeks: jsonb("weeks").$type<number[]>().notNull().default([]),
+  remind: boolean("remind").notNull().default(true),
+  /** The collection day that was last announced. */
+  remindedFor: date("reminded_for", { mode: "string" }),
+  createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+});
+
 /** Restaurants the person wrote down. */
 export const savedPlaces = pgTable("saved_places", {
   id: uuid("id").primaryKey().defaultRandom(),

@@ -10,6 +10,7 @@ import {
   UtensilsCrossed,
   type LucideIcon,
 } from "lucide-react";
+import { NextGarbage } from "@/components/life/NextGarbage";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
 import {
   mapsSearchUrl,
@@ -22,6 +23,7 @@ import {
   type ModuleId,
   type Profile,
 } from "@/lib/profile";
+import { useGarbage } from "@/lib/use-area";
 import { useSkillProgress } from "@/lib/use-skill-progress";
 import { upcoming, useTokyoNow, useTrips } from "@/lib/use-trips";
 import { cn } from "@/lib/utils";
@@ -206,19 +208,37 @@ function Skills({ profile }: { profile: Profile }) {
 
 function Area({ profile }: { profile: Profile }) {
   const { t, locale } = useLocale();
-  if (!profile.city) return <Missing text={t.area.missing} />;
-  const prefecture = profile.prefecture;
-  const place = `${prefecture ? PREFECTURE_LABEL[prefecture].ja : ""} ${profile.city}`.trim();
+  const { garbage } = useGarbage();
+  const { today } = useTokyoNow();
+  const { prefecture, city } = profile;
+  const hasGarbage = !!garbage && garbage.length > 0;
+  const place = `${prefecture ? PREFECTURE_LABEL[prefecture].ja : ""} ${city ?? ""}`.trim();
   return (
     <>
-      <p className="text-lg font-bold">
-        {prefecture && locale === "ja" ? PREFECTURE_LABEL[prefecture].ja : ""}
-        {profile.city}
-        {prefecture && locale === "vi" ? `, ${PREFECTURE_LABEL[prefecture].vi}` : ""}
-      </p>
+      {!city && !hasGarbage && <p className="text-sm text-muted">{t.area.missing}</p>}
+      {city && (
+        <p className="break-words text-lg font-bold">
+          {prefecture && locale === "ja" ? PREFECTURE_LABEL[prefecture].ja : ""}
+          {city}
+          {prefecture && locale === "vi" ? `, ${PREFECTURE_LABEL[prefecture].vi}` : ""}
+        </p>
+      )}
+      {hasGarbage && (
+        <div className="mt-2">
+          <NextGarbage garbage={garbage} today={today} days={2} />
+        </div>
+      )}
       <div className="mt-3 flex flex-wrap gap-2">
-        <Out href={webSearchUrl(`${place} ごみ 収集日 カレンダー`)}>{t.area.garbage}</Out>
-        <Out href={webSearchUrl(`${place} 役所 外国人相談 窓口`)}>{t.area.office}</Out>
+        <Link href="/life/area" className={cn(pill, "border-foreground bg-foreground text-white")}>
+          {t.area.open}
+        </Link>
+        {city ? (
+          <Out href={webSearchUrl(`${place} 役所 外国人相談 窓口`)}>{t.area.office}</Out>
+        ) : (
+          <Link href="/me" className={pill}>
+            {t.addInfo}
+          </Link>
+        )}
       </div>
     </>
   );

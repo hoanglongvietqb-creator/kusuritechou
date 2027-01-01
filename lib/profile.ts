@@ -215,6 +215,12 @@ export function webSearchUrl(query: string): string {
   return `https://www.google.com/search?${new URLSearchParams({ q: query })}`;
 }
 
+/** The city's own collection calendar; in Japanese, which finds more. */
+export function garbageSearchUrl(p: Pick<Profile, "prefecture" | "city">): string {
+  const prefecture = p.prefecture ? PREFECTURE_LABEL[p.prefecture].ja : "";
+  return webSearchUrl(`${prefecture} ${p.city ?? ""} ごみ 収集日 カレンダー`.trim());
+}
+
 /** Minutes from now ("HH:mm") until leaving; null once it has passed. */
 export function minutesUntil(now: string, target: string): number | null {
   const toMinutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));

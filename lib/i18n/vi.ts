@@ -397,6 +397,21 @@ export const VI: Record<string, string> = {
   "10分後に再通知": "Nhắc lại sau 10 phút",
   "お薬が残り少なくなっています": "Thuốc sắp hết",
 
+  // Mail, lib/email.ts
+  "{0}の服薬予定（5分前）": "Sắp đến giờ uống thuốc {0} (còn 5 phút)",
+  "服薬の記録をお願いします": "Hãy ghi lại việc uống thuốc",
+  "{0} の服用予定（{1}）まであと約5分です。": "Còn khoảng 5 phút nữa là đến giờ uống {0} ({1}).",
+  "{0}（{1}）の服用がまだ記録されていません。": "Chưa ghi đã uống {0} ({1}).",
+  "服薬ページを開く": "Mở trang thuốc",
+  "早めに受診や薬局での受け取りをご検討ください。": "Hãy sớm đi khám hoặc đến nhà thuốc lấy thêm.",
+  "残数を確認する": "Xem số thuốc còn",
+  "パスワード再設定のリクエストを受け付けました。": "Chúng tôi đã nhận yêu cầu đặt lại mật khẩu.",
+  "以下のリンクから新しいパスワードを設定してください（1時間有効）。":
+    "Hãy đặt mật khẩu mới từ đường dẫn dưới đây (có hiệu lực trong 1 giờ).",
+  "パスワードを再設定する": "Đặt lại mật khẩu",
+  "心当たりがない場合は、このメールを無視してください。":
+    "Nếu bạn không yêu cầu, hãy bỏ qua email này.",
+
   // Medicines
   "{0}の予定までまだ時間があります。服用済みにしますか？":
     "Chưa đến giờ ({0}). Vẫn ghi là đã uống?",

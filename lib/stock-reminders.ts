@@ -22,7 +22,7 @@ import {
 import { getOrCreateNotificationPreferences } from "@/lib/notification-prefs";
 import { isPushConfigured, sendPushToUser } from "@/lib/push";
 import { formatTokyo } from "@/lib/timezone";
-import { getTr } from "@/lib/i18n/server";
+import { getLocale, getTr } from "@/lib/i18n/server";
 
 type Med = typeof medications.$inferSelect;
 
@@ -113,7 +113,6 @@ export async function processStockReminders(now = new Date()) {
     const stage = status.runOut <= addDays(today, 2) ? "soon" : "week";
     // A new count starts over, so the next refill is announced again.
     const bucket = `${med.stockCountedAt?.getTime()}:${stage}`;
-    const message = runOutMessage(status.runOut, today);
     const send = async (
       channel: "email" | "push",
       deliver: () => Promise<boolean>
@@ -131,7 +130,11 @@ export async function processStockReminders(now = new Date()) {
 
     if (prefs.emailReminders && isEmailConfigured()) {
       await send("email", async () => {
-        await sendLowStockEmail(email, { medName: med.name, message });
+        const locale = await getLocale(med.userId);
+        await sendLowStockEmail(email, locale, {
+          medName: med.name,
+          message: runOutMessage(status.runOut!, today, locale),
+        });
         return true;
       });
     }

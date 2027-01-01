@@ -25,7 +25,7 @@ import {
 } from "@/lib/med-slots";
 import { sendPushToUser, isPushConfigured } from "@/lib/push";
 import { formatTokyo } from "@/lib/timezone";
-import { getTr } from "@/lib/i18n/server";
+import { getLocale, getTr } from "@/lib/i18n/server";
 
 export type ReminderToSend = {
   userId: string;
@@ -179,7 +179,7 @@ export async function processMedicationReminders(now = new Date()) {
       ));
       if (notYet) {
         try {
-          await sendMedicationReminderEmail(r.email, {
+          await sendMedicationReminderEmail(r.email, await getLocale(r.userId), {
             medName: r.medName,
             slotTime: r.slotTime,
             type: r.type,
