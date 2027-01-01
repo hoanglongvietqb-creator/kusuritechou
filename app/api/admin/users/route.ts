@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/api-auth";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
+import { getTr } from "@/lib/i18n/server";
 import { MIN_PASSWORD_LENGTH, newPasswordSchema } from "@/lib/passwords";
 import { findUserByEmail, isAdminEmail, normalizeEmail } from "@/lib/users";
 
@@ -42,9 +43,13 @@ export async function POST(req: Request) {
 
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
+    const { tr } = await getTr(authResult.userId);
     return NextResponse.json(
       {
-        error: `メールアドレスと、${MIN_PASSWORD_LENGTH}文字以上の初期パスワードを入力してください`,
+        error: tr(
+          "メールアドレスと、{0}文字以上の初期パスワードを入力してください",
+          MIN_PASSWORD_LENGTH
+        ),
       },
       { status: 400 }
     );

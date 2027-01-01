@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/api-auth";
 import { analyzeMealImage, isGeminiConfigured } from "@/lib/gemini";
 import { checkPhotoRateLimit } from "@/lib/rate-limit";
+import { getLocale } from "@/lib/i18n/server";
 
 const MAX_BYTES = 4 * 1024 * 1024;
 
@@ -39,7 +40,11 @@ export async function POST(req: Request) {
   const mimeType = file.type || "image/jpeg";
 
   try {
-    const result = await analyzeMealImage(base64, mimeType);
+    const result = await analyzeMealImage(
+      base64,
+      mimeType,
+      await getLocale(authResult.userId)
+    );
     return NextResponse.json(result);
   } catch (e) {
     console.error("analyze-meal-image", e);

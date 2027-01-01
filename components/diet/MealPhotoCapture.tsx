@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { MEAL_PHOTO_DISCLAIMER } from "@/lib/constants";
+import { useTr } from "@/lib/i18n/use-tr";
 
 type MealPhotoCaptureProps = {
   onLogged: () => void;
@@ -17,6 +18,7 @@ type Analysis = {
 };
 
 export function MealPhotoCapture({ onLogged, disabled }: MealPhotoCaptureProps) {
+  const { tr } = useTr();
   const inputRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
@@ -40,10 +42,10 @@ export function MealPhotoCapture({ onLogged, disabled }: MealPhotoCaptureProps) 
         body: form,
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "分析に失敗しました");
+      if (!res.ok) throw new Error(tr(data.error ?? "分析に失敗しました"));
       setAnalysis(data);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "エラー");
+      setError(e instanceof Error ? tr(e.message) : tr("エラー"));
       setPreview(null);
     } finally {
       setLoading(false);
@@ -64,15 +66,15 @@ export function MealPhotoCapture({ onLogged, disabled }: MealPhotoCaptureProps) 
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "記録に失敗しました");
+      if (!res.ok) throw new Error(tr(data.error ?? "記録に失敗しました"));
       setMasterNote(
-        data.createdMaster ? "マスタに追加しました" : "マスタから選択しました"
+        data.createdMaster ? tr("マスタに追加しました") : tr("マスタから選択しました")
       );
       setPreview(null);
       setAnalysis(null);
       onLogged();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "エラー");
+      setError(e instanceof Error ? tr(e.message) : tr("エラー"));
     } finally {
       setLoading(false);
     }
@@ -87,7 +89,7 @@ export function MealPhotoCapture({ onLogged, disabled }: MealPhotoCaptureProps) 
 
   return (
     <Card className="p-4 border-emerald-nut/30 space-y-3">
-      <h3 className="font-semibold text-sm">写真から記録</h3>
+      <h3 className="font-semibold text-sm">{tr("写真から記録")}</h3>
       <input
         ref={inputRef}
         type="file"
@@ -106,7 +108,7 @@ export function MealPhotoCapture({ onLogged, disabled }: MealPhotoCaptureProps) 
         disabled={disabled || loading}
         onClick={() => inputRef.current?.click()}
       >
-        {loading && !analysis ? "分析中..." : "📷 写真を撮る / 選ぶ"}
+        {loading && !analysis ? tr("分析中...") : tr("📷 写真を撮る / 選ぶ")}
       </Button>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
@@ -132,16 +134,16 @@ export function MealPhotoCapture({ onLogged, disabled }: MealPhotoCaptureProps) 
           </p>
           <div className="flex gap-2">
             <Button variant="emerald" className="flex-1" onClick={confirmLog} disabled={loading}>
-              {loading ? "記録中..." : "記録する"}
+              {loading ? tr("記録中...") : tr("記録する")}
             </Button>
             <Button variant="outline" onClick={cancel}>
-              取消
+              {tr("取消")}
             </Button>
           </div>
         </div>
       )}
 
-      <p className="text-[10px] text-muted leading-relaxed">{MEAL_PHOTO_DISCLAIMER}</p>
+      <p className="text-[10px] text-muted leading-relaxed">{tr(MEAL_PHOTO_DISCLAIMER)}</p>
     </Card>
   );
 }

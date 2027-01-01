@@ -1,3 +1,6 @@
+import { translate } from "@/lib/i18n/translate";
+import type { Locale } from "@/lib/profile";
+
 const DAY = 24 * 60 * 60 * 1000;
 
 export const MAX_INTERVAL_DAYS = 90;
@@ -54,23 +57,33 @@ export function nextScheduledDate(s: DaySchedule, from: string): string | null {
 }
 
 /** "2027-01-04" -> "1/4(月)" */
-export function formatDateJa(date: string): string {
+export function formatDate(date: string, locale: Locale = "ja"): string {
   const [, m, d] = date.split("-").map(Number);
-  const day = WEEKDAYS.find((w) => w.value === weekdayOf(date))?.label;
-  return `${m}/${d}(${day})`;
+  const day = WEEKDAYS.find((w) => w.value === weekdayOf(date))?.label ?? "";
+  return locale === "vi"
+    ? `${translate(locale, day)} ${d}/${m}`
+    : `${m}/${d}(${day})`;
 }
 
 /** e.g. "月・水・金 · 1/4(月)〜1/10(日)" */
-export function describeSchedule(s: DaySchedule): string {
+export function describeSchedule(
+  s: DaySchedule,
+  locale: Locale = "ja"
+): string {
   const days = s.weekdays
     ? WEEKDAYS.filter((w) => s.weekdays!.includes(w.value))
-        .map((w) => w.label)
-        .join("・")
+        .map((w) => translate(locale, w.label))
+        .join(locale === "vi" ? ", " : "・")
     : s.intervalDays
-      ? `${s.intervalDays}日ごと`
-      : "毎日";
+      ? translate(locale, "{0}日ごと", s.intervalDays)
+      : translate(locale, "毎日");
   if (!s.startDate && !s.endDate) return days;
-  const start = s.startDate ? formatDateJa(s.startDate) : "";
-  const end = s.endDate ? formatDateJa(s.endDate) : "";
+  const start = s.startDate ? formatDate(s.startDate, locale) : "";
+  const end = s.endDate ? formatDate(s.endDate, locale) : "";
+  if (locale === "vi") {
+    return [days, start && `từ ${start}`, end && `đến ${end}`]
+      .filter(Boolean)
+      .join(" ");
+  }
   return `${days} · ${start}〜${end}`;
 }

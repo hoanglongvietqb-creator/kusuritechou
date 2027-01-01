@@ -13,6 +13,7 @@ import {
 import { formatTokyo } from "@/lib/timezone";
 import { cn } from "@/lib/utils";
 import type { Medication } from "./MedCard";
+import { useTr } from "@/lib/i18n/use-tr";
 
 export type MedicationInput = DaySchedule & {
   name: string;
@@ -31,6 +32,7 @@ type MedicationFormProps = {
 };
 
 export function MedicationForm({ initial, onSubmit, onCancel }: MedicationFormProps) {
+  const { tr } = useTr();
   const [name, setName] = useState(initial?.name ?? "");
   const [dosage, setDosage] = useState(initial?.dosage ?? "");
   const [times, setTimes] = useState<string[]>(
@@ -59,11 +61,11 @@ export function MedicationForm({ initial, onSubmit, onCancel }: MedicationFormPr
     setError(null);
     const scheduleTimes = times.filter(Boolean);
     if (scheduleTimes.length === 0) {
-      setError("服用時間を1つ以上設定してください");
+      setError(tr("服用時間を1つ以上設定してください"));
       return;
     }
     if (repeat === "weekly" && weekdays.length === 0) {
-      setError("飲む曜日を1つ以上選んでください");
+      setError(tr("飲む曜日を1つ以上選んでください"));
       return;
     }
     setLoading(true);
@@ -80,7 +82,7 @@ export function MedicationForm({ initial, onSubmit, onCancel }: MedicationFormPr
         intervalDays: repeat === "interval" ? Number(intervalDays) : null,
       });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "保存に失敗しました");
+      setError(e instanceof Error ? tr(e.message) : tr("保存に失敗しました"));
     } finally {
       setLoading(false);
     }
@@ -89,27 +91,27 @@ export function MedicationForm({ initial, onSubmit, onCancel }: MedicationFormPr
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label className="text-sm font-medium">薬名</label>
+        <label className="text-sm font-medium">{tr("薬名")}</label>
         <Input value={name} onChange={(e) => setName(e.target.value)} required />
       </div>
       <div>
-        <label className="text-sm font-medium">用量</label>
+        <label className="text-sm font-medium">{tr("用量")}</label>
         <Input
           value={dosage}
           onChange={(e) => setDosage(e.target.value)}
-          placeholder="例: 1錠"
+          placeholder={tr("例: 1錠")}
           required
         />
       </div>
       <fieldset>
-        <legend className="text-sm font-medium">服用時間</legend>
+        <legend className="text-sm font-medium">{tr("服用時間")}</legend>
         <div className="space-y-2">
           {times.map((time, i) => (
             <div key={i} className="flex gap-2">
               <Input
                 type="time"
                 value={time}
-                aria-label={`服用時間 ${i + 1}`}
+                aria-label={tr("服用時間 {0}", i + 1)}
                 onChange={(e) =>
                   setTimes(times.map((t, j) => (j === i ? e.target.value : t)))
                 }
@@ -119,10 +121,10 @@ export function MedicationForm({ initial, onSubmit, onCancel }: MedicationFormPr
                 type="button"
                 variant="ghost"
                 className="shrink-0"
-                aria-label={`服用時間 ${i + 1} を削除`}
+                aria-label={tr("服用時間 {0} を削除", i + 1)}
                 onClick={() => setTimes(times.filter((_, j) => j !== i))}
               >
-                削除
+                {tr("削除")}
               </Button>
             </div>
           ))}
@@ -133,13 +135,13 @@ export function MedicationForm({ initial, onSubmit, onCancel }: MedicationFormPr
             disabled={times.length >= 24}
             onClick={() => setTimes([...times, ""])}
           >
-            時間を追加
+            {tr("時間を追加")}
           </Button>
         </div>
       </fieldset>
       <div className="space-y-2">
         <label htmlFor="med-repeat" className="text-sm font-medium">
-          飲む日
+          {tr("飲む日")}
         </label>
         <select
           id="med-repeat"
@@ -147,12 +149,12 @@ export function MedicationForm({ initial, onSubmit, onCancel }: MedicationFormPr
           value={repeat}
           onChange={(e) => setRepeat(e.target.value as Repeat)}
         >
-          <option value="daily">毎日</option>
-          <option value="weekly">曜日を選ぶ</option>
-          <option value="interval">◯日ごと</option>
+          <option value="daily">{tr("毎日")}</option>
+          <option value="weekly">{tr("曜日を選ぶ")}</option>
+          <option value="interval">{tr("◯日ごと")}</option>
         </select>
         {repeat === "weekly" && (
-          <div role="group" aria-label="飲む曜日" className="grid grid-cols-7 gap-1">
+          <div role="group" aria-label={tr("飲む曜日")} className="grid grid-cols-7 gap-1">
             {WEEKDAYS.map(({ value, label }) => {
               const selected = weekdays.includes(value);
               return (
@@ -174,7 +176,7 @@ export function MedicationForm({ initial, onSubmit, onCancel }: MedicationFormPr
                     )
                   }
                 >
-                  {label}
+                  {tr(label)}
                 </button>
               );
             })}
@@ -189,18 +191,18 @@ export function MedicationForm({ initial, onSubmit, onCancel }: MedicationFormPr
               max={MAX_INTERVAL_DAYS}
               required
               className="w-20"
-              aria-label="何日ごと"
+              aria-label={tr("何日ごと")}
               value={intervalDays}
               onChange={(e) => setIntervalDays(e.target.value)}
             />
-            <span>日ごと（2 = 1日おき、開始日から数えます）</span>
+            <span>{tr("日ごと（2 = 1日おき、開始日から数えます）")}</span>
           </div>
         )}
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div className="min-w-0">
           <label htmlFor="med-start" className="text-sm font-medium">
-            開始日
+            {tr("開始日")}
           </label>
           <Input
             id="med-start"
@@ -212,7 +214,7 @@ export function MedicationForm({ initial, onSubmit, onCancel }: MedicationFormPr
         </div>
         <div className="min-w-0">
           <label htmlFor="med-end" className="text-sm font-medium">
-            終了日（任意）
+            {tr("終了日（任意）")}
           </label>
           <Input
             id="med-end"
@@ -224,7 +226,7 @@ export function MedicationForm({ initial, onSubmit, onCancel }: MedicationFormPr
         </div>
       </div>
       <div>
-        <label className="text-sm font-medium">食事との関係</label>
+        <label className="text-sm font-medium">{tr("食事との関係")}</label>
         <select
           className="flex h-11 w-full rounded-xl border border-border bg-surface-elevated px-3"
           value={foodTiming}
@@ -232,17 +234,17 @@ export function MedicationForm({ initial, onSubmit, onCancel }: MedicationFormPr
         >
           {FOOD_TIMING_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>
-              {o.label}
+              {tr(o.label)}
             </option>
           ))}
         </select>
       </div>
       <div>
-        <label className="text-sm font-medium">併用注意</label>
+        <label className="text-sm font-medium">{tr("併用注意")}</label>
         <Input
           value={contra}
           onChange={(e) => setContra(e.target.value)}
-          placeholder="例: 牛乳と同時服用不可"
+          placeholder={tr("例: 牛乳と同時服用不可")}
         />
       </div>
       {error && (
@@ -252,10 +254,10 @@ export function MedicationForm({ initial, onSubmit, onCancel }: MedicationFormPr
       )}
       <div className="flex gap-2">
         <Button type="submit" variant="rose" disabled={loading} className="flex-1">
-          保存
+          {tr("保存")}
         </Button>
         <Button type="button" variant="outline" onClick={onCancel}>
-          キャンセル
+          {tr("キャンセル")}
         </Button>
       </div>
     </form>

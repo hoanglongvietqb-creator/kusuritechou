@@ -4,6 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
 import type { AiPeriodReportResult, AiReportResult } from "@/lib/db/schema";
 import { AI_DISCLAIMER } from "@/lib/constants";
+import { useTr } from "@/lib/i18n/use-tr";
 
 type ReportTabsProps = {
   result: AiReportResult | AiPeriodReportResult;
@@ -26,6 +27,7 @@ function ItemList({ items }: { items: { title: string; detail: string }[] }) {
 }
 
 export function ReportTabs({ result, showPeriodTabs }: ReportTabsProps) {
+  const { tr } = useTr();
   const period = result as AiPeriodReportResult;
   const hasHydration =
     showPeriodTabs && (period.hydrationInsights?.length ?? 0) > 0;
@@ -35,11 +37,11 @@ export function ReportTabs({ result, showPeriodTabs }: ReportTabsProps) {
     <div>
       <Tabs defaultValue="supplements">
         <TabsList className="flex flex-wrap h-auto gap-1">
-          <TabsTrigger value="supplements">補充栄養</TabsTrigger>
-          <TabsTrigger value="limits">制限成分</TabsTrigger>
-          <TabsTrigger value="safety">服薬安全</TabsTrigger>
-          {hasHydration && <TabsTrigger value="hydration">水分</TabsTrigger>}
-          {hasDiet && <TabsTrigger value="diet">食事</TabsTrigger>}
+          <TabsTrigger value="supplements">{tr("補充栄養")}</TabsTrigger>
+          <TabsTrigger value="limits">{tr("制限成分")}</TabsTrigger>
+          <TabsTrigger value="safety">{tr("服薬安全")}</TabsTrigger>
+          {hasHydration && <TabsTrigger value="hydration">{tr("水分")}</TabsTrigger>}
+          {hasDiet && <TabsTrigger value="diet">{tr("食事")}</TabsTrigger>}
         </TabsList>
         <TabsContent value="supplements">
           <ItemList items={result.supplements ?? []} />
@@ -61,7 +63,7 @@ export function ReportTabs({ result, showPeriodTabs }: ReportTabsProps) {
           </TabsContent>
         )}
       </Tabs>
-      <p className="text-xs text-muted mt-6 leading-relaxed">{AI_DISCLAIMER}</p>
+      <p className="text-xs text-muted mt-6 leading-relaxed">{tr(AI_DISCLAIMER)}</p>
     </div>
   );
 }

@@ -6,9 +6,10 @@ import { ChevronLeft, ChevronRight, Printer, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { HistoryDose, summarize } from "@/lib/med-history";
-import { addDays, formatDateJa, WEEKDAYS } from "@/lib/med-schedule";
+import { addDays, formatDate, WEEKDAYS } from "@/lib/med-schedule";
 import { formatTokyo } from "@/lib/timezone";
 import { cn } from "@/lib/utils";
+import { useTr } from "@/lib/i18n/use-tr";
 
 type Summary = ReturnType<typeof summarize>;
 
@@ -46,30 +47,33 @@ function dayMark(doses: HistoryDose[]) {
   return taken === past.length ? MARKS.all : taken > 0 ? MARKS.some : MARKS.none;
 }
 
-function summaryText(s: Summary) {
-  if (s.percent === null) return "まだ記録がありません";
-  const parts = [`服用 ${s.taken}/${s.due}回（${s.percent}%）`];
-  if (s.skipped) parts.push(`飲まない ${s.skipped}回`);
-  if (s.missed) parts.push(`記録なし ${s.missed}回`);
+type Tr = ReturnType<typeof useTr>["tr"];
+
+function summaryText(tr: Tr, s: Summary) {
+  if (s.percent === null) return tr("まだ記録がありません");
+  const parts = [tr("服用 {0}/{1}回（{2}%）", s.taken, s.due, s.percent)];
+  if (s.skipped) parts.push(tr("飲まない {0}回", s.skipped));
+  if (s.missed) parts.push(tr("記録なし {0}回", s.missed));
   return parts.join(" · ");
 }
 
-function monthTitle(month: string) {
+function monthTitle(tr: Tr, month: string) {
   const [y, m] = month.split("-").map(Number);
-  return `${y}年${m}月`;
+  return tr("{0}年{1}月", y, m);
 }
 
-function shareText(h: History) {
+function shareText(tr: Tr, h: History) {
   return [
-    `服薬の記録 ${monthTitle(h.month)}`,
+    tr("服薬の記録 {0}", monthTitle(tr, h.month)),
     ...h.medications.map(
       (m) =>
-        `\n■ ${m.name}（${m.dosage}）\n現在の予定: ${m.schedule} ${m.times.join("、")}\n${summaryText(m.summary)}`
+        `\n■ ${m.name} (${m.dosage})\n${tr("現在の予定:")} ${m.schedule} ${m.times.join(", ")}\n${summaryText(tr, m.summary)}`
     ),
   ].join("\n");
 }
 
 export default function MedicationHistoryPage() {
+  const { tr, locale } = useTr();
   const today = formatTokyo(new Date(), "yyyy-MM-dd");
   const thisMonth = today.slice(0, 7);
   const [month, setMonth] = useState(thisMonth);
@@ -108,18 +112,18 @@ export default function MedicationHistoryPage() {
 
   async function share(history: History) {
     setShareStatus("");
-    const text = shareText(history);
+    const text = shareText(tr, history);
     try {
       if (navigator.share) {
         await navigator.share({ text });
       } else {
         await navigator.clipboard.writeText(text);
-        setShareStatus("コピーしました");
+        setShareStatus(tr("コピーしました"));
       }
     } catch (e) {
       // Closing the share sheet is not a failure.
       if (e instanceof Error && e.name === "AbortError") return;
-      setShareStatus("共有できませんでした");
+      setShareStatus(tr("共有できませんでした"));
     }
   }
 
@@ -137,10 +141,10 @@ export default function MedicationHistoryPage() {
           href="/medications"
           className="text-sm text-rose-med-dark print:hidden"
         >
-          ← 服薬
+          {tr("← 服薬")}
         </Link>
         <h1 className="text-2xl font-bold text-rose-med-dark mt-2">
-          服薬の履歴
+          {tr("服薬の履歴")}
         </h1>
       </div>
 
@@ -149,19 +153,19 @@ export default function MedicationHistoryPage() {
           variant="ghost"
           size="icon"
           className="print:hidden"
-          aria-label="前の月"
+          aria-label={tr("前の月")}
           onClick={() => move(addDays(first, -1).slice(0, 7))}
         >
           <ChevronLeft className="h-5 w-5" aria-hidden />
         </Button>
         <h2 className="font-semibold" aria-live="polite">
-          {monthTitle(month)}
+          {monthTitle(tr, month)}
         </h2>
         <Button
           variant="ghost"
           size="icon"
           className="print:hidden"
-          aria-label="次の月"
+          aria-label={tr("次の月")}
           disabled={month >= thisMonth}
           onClick={() => move(addDays(days[days.length - 1], 1).slice(0, 7))}
         >
@@ -171,21 +175,21 @@ export default function MedicationHistoryPage() {
 
       {error && (
         <p role="alert" className="text-sm text-amber-700 bg-amber-50 p-3 rounded-lg">
-          読み込めませんでした。通信状況を確認して、画面を開き直してください。
+          {tr("読み込めませんでした。通信状況を確認して、画面を開き直してください。")}
         </p>
       )}
       {!data && !error && (
-        <p className="text-muted text-center">読み込み中...</p>
+        <p className="text-muted text-center">{tr("読み込み中...")}</p>
       )}
 
       {data && (
         <>
-          <p className="text-center text-sm">{summaryText(data.summary)}</p>
+          <p className="text-center text-sm">{summaryText(tr, data.summary)}</p>
 
           <div>
             <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted">
               {WEEKDAYS.map((w) => (
-                <span key={w.value}>{w.label}</span>
+                <span key={w.value}>{tr(w.label)}</span>
               ))}
             </div>
             <div className="mt-1 grid grid-cols-7 gap-1">
@@ -199,7 +203,7 @@ export default function MedicationHistoryPage() {
                     key={date}
                     type="button"
                     aria-pressed={selected === date}
-                    aria-label={`${formatDateJa(date)} ${mark?.label ?? "記録なし"}`}
+                    aria-label={`${formatDate(date, locale)} ${tr(mark?.label ?? "記録なし")}`}
                     onClick={() => setSelected(date)}
                     className={cn(
                       "flex h-12 flex-col items-center justify-center rounded-xl text-sm",
@@ -218,14 +222,14 @@ export default function MedicationHistoryPage() {
               })}
             </div>
             <p className="mt-2 text-center text-xs text-muted">
-              ✓ すべて服用　△ 一部服用　× 服用なし
+              {tr("✓ すべて服用　△ 一部服用　× 服用なし")}
             </p>
           </div>
 
           <Card className="print:hidden">
-            <h3 className="font-semibold">{formatDateJa(selected)}</h3>
+            <h3 className="font-semibold">{formatDate(selected, locale)}</h3>
             {selectedDoses.length === 0 ? (
-              <p className="mt-2 text-sm text-muted">飲む予定はありません</p>
+              <p className="mt-2 text-sm text-muted">{tr("飲む予定はありません")}</p>
             ) : (
               <ul className="mt-2 divide-y divide-border text-sm">
                 {selectedDoses.map((d) => (
@@ -244,7 +248,7 @@ export default function MedicationHistoryPage() {
                     >
                       {d.takenAt &&
                         `${formatTokyo(new Date(d.takenAt), "HH:mm")} `}
-                      {STATUS_LABEL[d.status]}
+                      {tr(STATUS_LABEL[d.status])}
                     </span>
                   </li>
                 ))}
@@ -254,7 +258,7 @@ export default function MedicationHistoryPage() {
 
           {data.medications.length > 0 && (
             <section className="space-y-3">
-              <h2 className="font-semibold">薬ごとの記録</h2>
+              <h2 className="font-semibold">{tr("薬ごとの記録")}</h2>
               {data.medications.map((m) => (
                 <Card key={m.id} className="break-inside-avoid text-sm">
                   <p className="font-medium">
@@ -264,22 +268,22 @@ export default function MedicationHistoryPage() {
                     </span>
                   </p>
                   <p className="text-muted">
-                    現在の予定: {m.schedule} · {m.times.join("、")}
+                    {tr("現在の予定:")}{" "}{m.schedule} · {m.times.join(", ")}
                   </p>
-                  <p className="mt-1">{summaryText(m.summary)}</p>
+                  <p className="mt-1">{summaryText(tr, m.summary)}</p>
                 </Card>
               ))}
               <p className="text-xs text-muted">
-                「記録なし」はアプリに記録がない回数で、飲み忘れとは限りません。
+                {tr("「記録なし」はアプリに記録がない回数で、飲み忘れとは限りません。")}
               </p>
               <div className="grid grid-cols-2 gap-2 print:hidden">
                 <Button variant="outline" onClick={() => share(data)}>
                   <Share2 className="mr-2 h-4 w-4" aria-hidden />
-                  共有する
+                  {tr("共有する")}
                 </Button>
                 <Button variant="outline" onClick={() => window.print()}>
                   <Printer className="mr-2 h-4 w-4" aria-hidden />
-                  印刷・PDF
+                  {tr("印刷・PDF")}
                 </Button>
               </div>
               {shareStatus && (

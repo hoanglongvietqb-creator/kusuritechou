@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { useTr } from "@/lib/i18n/use-tr";
 
 type WaterGlassProps = {
   currentMl: number;
@@ -9,6 +10,7 @@ type WaterGlassProps = {
 };
 
 export function WaterGlass({ currentMl, goalMl, className }: WaterGlassProps) {
+  const { tr } = useTr();
   const pct = Math.min(100, goalMl > 0 ? (currentMl / goalMl) * 100 : 0);
 
   return (
@@ -16,7 +18,7 @@ export function WaterGlass({ currentMl, goalMl, className }: WaterGlassProps) {
       <svg
         viewBox="0 0 120 160"
         className="h-44 w-32 drop-shadow-sm"
-        aria-label={`水分 ${Math.round(pct)}%`}
+        aria-label={tr("水分 {0}%", Math.round(pct))}
       >
         <defs>
           <clipPath id="glass-clip">
@@ -59,7 +61,7 @@ export function WaterGlass({ currentMl, goalMl, className }: WaterGlassProps) {
         {currentMl}
         <span className="text-sm font-normal text-muted"> / {goalMl} ml</span>
       </p>
-      <p className="text-sm text-muted">{Math.round(pct)}% 達成</p>
+      <p className="text-sm text-muted">{tr("{0}% 達成", Math.round(pct))}</p>
     </div>
   );
 }

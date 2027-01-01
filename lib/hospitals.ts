@@ -6,6 +6,8 @@
  * scripts/build-facilities.ts writes the files.
  */
 
+import type { Locale } from "@/lib/profile";
+
 export const FACILITY_DATA_DATE = "2026-12-01";
 
 export type Facility = {
@@ -114,11 +116,27 @@ export async function findNearby(
   return { list: list.sort((a, b) => a.meters - b.meters), radius };
 }
 
-const fold = (s: string) => s.normalize("NFKC").toLowerCase();
+/** Ignores width, case and Vietnamese accents, which people often leave out. */
+const fold = (s: string) =>
+  s
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/đ/g, "d");
 
-export function matchesWord(facility: Facility, word: string): boolean {
+export function matchesWord(
+  facility: Facility,
+  word: string,
+  tr: (ja: string) => string = (ja) => ja
+): boolean {
   return fold(
-    [facility.name, facility.address, ...facility.specialities].join(" ")
+    [
+      facility.name,
+      facility.address,
+      ...facility.specialities,
+      ...facility.specialities.map((s) => tr(s)),
+    ].join(" ")
   ).includes(fold(word.trim()));
 }
 
@@ -142,4 +160,18 @@ export function groupHours(week: string[]): string[] {
     start = end + 1;
   }
   return lines;
+}
+
+const DAYS_VI = ["T2", "T3", "T4", "T5", "T6", "T7", "CN", "ngày lễ"];
+
+/** The data holds Japanese lines from groupHours. */
+export function formatHours(line: string, locale: Locale): string {
+  if (locale === "ja") return line;
+  if (line === "診療科により異なります") return "Tùy từng khoa";
+  return line
+    .replace("毎日（祝日も）", "Hằng ngày, cả ngày lễ")
+    .replace("〜祝", "〜日・祝")
+    .replace(/[月火水木金土日祝]/g, (day) => DAYS_VI[DAYS.indexOf(day)])
+    .replace(/〜/g, "–")
+    .replace(/[・、]/g, ", ");
 }

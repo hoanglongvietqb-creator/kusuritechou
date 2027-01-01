@@ -2,6 +2,7 @@
 
 import type { MealDayStat } from "@/lib/meal-stats";
 import { formatTokyo } from "@/lib/timezone";
+import { useTr } from "@/lib/i18n/use-tr";
 
 type MealHistoryChartProps = {
   days: MealDayStat[];
@@ -18,19 +19,20 @@ export function MealHistoryChart({
   totalDays,
   dailyGoal,
 }: MealHistoryChartProps) {
+  const { tr } = useTr();
   const maxKcal = Math.max(...days.map((d) => d.totalCalories), dailyGoal, 1);
 
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 text-sm">
         <div className="bg-emerald-50 rounded-xl p-3 text-center">
-          <p className="text-muted">平均</p>
+          <p className="text-muted">{tr("平均")}</p>
           <p className="font-bold text-emerald-nut-dark">{averageCalories} kcal</p>
         </div>
         <div className="bg-emerald-50 rounded-xl p-3 text-center">
-          <p className="text-muted">目標付近</p>
+          <p className="text-muted">{tr("目標付近")}</p>
           <p className="font-bold text-emerald-nut-dark">
-            {daysNearGoal}/{totalDays} 日
+            {tr("{0}/{1} 日", daysNearGoal, totalDays)}
           </p>
         </div>
       </div>
@@ -41,7 +43,7 @@ export function MealHistoryChart({
           style={{
             bottom: `${Math.max(8, (dailyGoal / maxKcal) * 100)}%`,
           }}
-          title={`目標 ${dailyGoal} kcal`}
+          title={tr("目標 {0} kcal", dailyGoal)}
         />
         {days.map((day) => {
           const heightPct = Math.max(4, (day.totalCalories / maxKcal) * 100);
@@ -72,7 +74,7 @@ export function MealHistoryChart({
         })}
       </div>
       <p className="text-[10px] text-muted text-center">
-        破線は目標 {dailyGoal} kcal
+        {tr("破線は目標 {0} kcal", dailyGoal)}
       </p>
     </div>
   );

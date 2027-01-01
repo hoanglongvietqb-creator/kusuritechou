@@ -6,13 +6,14 @@ import { Button } from "@/components/ui/button";
 import { FOOD_TIMING_LABEL } from "@/lib/constants";
 import {
   describeSchedule,
-  formatDateJa,
+  formatDate,
   type DaySchedule,
 } from "@/lib/med-schedule";
 import { formatTokyo } from "@/lib/timezone";
 import type { DoseLogStatus, FoodTiming } from "@/lib/db/schema";
 import { StockEditor } from "@/components/medications/StockEditor";
 import { AlertTriangle, Check } from "lucide-react";
+import { useTr } from "@/lib/i18n/use-tr";
 
 export type Dose = {
   date: string;
@@ -63,10 +64,10 @@ function canSnooze(dose: Dose) {
   return new Date(dose.at).getTime() - Date.now() <= 10 * 60 * 1000;
 }
 
-function doseLabel(dose: Dose) {
+function doseLabel(tr: ReturnType<typeof useTr>["tr"], dose: Dose) {
   const today = formatTokyo(new Date(), "yyyy-MM-dd");
-  if (dose.date < today) return `昨日 ${dose.time}`;
-  if (dose.date > today) return `明日 ${dose.time}`;
+  if (dose.date < today) return tr("昨日 {0}", dose.time);
+  if (dose.date > today) return tr("明日 {0}", dose.time);
   return dose.time;
 }
 
@@ -80,6 +81,7 @@ export function MedCard({
   onEdit,
   onDelete,
 }: MedCardProps) {
+  const { tr, locale } = useTr();
   const [loading, setLoading] = useState(false);
   const [snoozing, setSnoozing] = useState<string | null>(null);
   const [editingStock, setEditingStock] = useState(false);
@@ -91,7 +93,7 @@ export function MedCard({
     try {
       await action();
     } catch (e) {
-      setWarning(e instanceof Error ? e.message : "記録に失敗しました");
+      setWarning(e instanceof Error ? tr(e.message) : tr("記録に失敗しました"));
     } finally {
       setLoading(false);
     }
@@ -101,9 +103,9 @@ export function MedCard({
     <Card className="border-rose-med/30">
       <CardTitle className="text-rose-med-dark">{med.name}</CardTitle>
       <p className="text-sm text-muted mt-1">
-        {med.dosage} · {FOOD_TIMING_LABEL[med.foodTiming]}
+        {med.dosage} · {tr(FOOD_TIMING_LABEL[med.foodTiming])}
       </p>
-      <p className="text-sm text-muted">{describeSchedule(med)}</p>
+      <p className="text-sm text-muted">{describeSchedule(med, locale)}</p>
       {med.contraindications && (
         <p className="text-xs text-amber-700 mt-2 flex gap-1">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
@@ -112,21 +114,21 @@ export function MedCard({
       )}
       {med.hasInvalidTimes && (
         <p className="text-xs text-amber-700 mt-2 bg-amber-50 p-2 rounded-lg">
-          読み取れない服用時間があり、通知されません。「編集」から時間を設定し直してください。
+          {tr("読み取れない服用時間があり、通知されません。「編集」から時間を設定し直してください。")}
         </p>
       )}
       {med.doses.length === 0 && !med.hasInvalidTimes && (
         <p className="text-sm mt-3">
           {med.ended
-            ? "服用期間が終わりました"
-            : `今日は飲む日ではありません${
-                med.nextDate ? `（次回 ${formatDateJa(med.nextDate)}）` : ""
-              }`}
+            ? tr("服用期間が終わりました")
+            : med.nextDate
+              ? tr("今日は飲む日ではありません（次回 {0}）", formatDate(med.nextDate, locale))
+              : tr("今日は飲む日ではありません")}
         </p>
       )}
       <ul className="mt-3 divide-y divide-border">
         {med.doses.map((dose) => {
-          const label = doseLabel(dose);
+          const label = doseLabel(tr, dose);
           const key = `${dose.date}-${dose.time}`;
           const snoozedUntil =
             dose.snoozedUntil && new Date(dose.snoozedUntil) > new Date()
@@ -140,30 +142,30 @@ export function MedCard({
                   <Button
                     variant="rose"
                     disabled={loading}
-                    aria-label={`${med.name} ${label}を服用済みにする`}
+                    aria-label={tr("{0} {1}を服用済みにする", med.name, label)}
                     onClick={() => run(() => onCheckIn(med, dose))}
                   >
-                    服用済みにする
+                    {tr("服用済みにする")}
                   </Button>
                 ) : (
                   <span className="flex items-center gap-1 text-sm">
                     {dose.status === "taken" && dose.takenAt ? (
                       <span className="flex items-center gap-1 text-emerald-nut-dark">
                         <Check className="h-4 w-4" aria-hidden />
-                        {formatTokyo(new Date(dose.takenAt), "HH:mm")} 服用
+                        {formatTokyo(new Date(dose.takenAt), "HH:mm")}{" "}{tr("服用")}
                       </span>
                     ) : (
-                      <span className="text-muted">飲まない</span>
+                      <span className="text-muted">{tr("飲まない")}</span>
                     )}
                     <Button
                       variant="ghost"
                       size="sm"
                       className="text-muted"
                       disabled={loading}
-                      aria-label={`${med.name} ${label}の記録を取り消す`}
+                      aria-label={tr("{0} {1}の記録を取り消す", med.name, label)}
                       onClick={() => run(() => onUndo(med, dose))}
                     >
-                      取消
+                      {tr("取消")}
                     </Button>
                   </span>
                 )}
@@ -172,7 +174,7 @@ export function MedCard({
                 <div className="mt-1 flex flex-wrap items-center justify-end gap-1">
                   {snoozedUntil && (
                     <span className="mr-auto text-xs text-muted">
-                      {snoozedUntil}に再通知
+                      {tr("{0}に再通知", snoozedUntil)}
                     </span>
                   )}
                   {canSnooze(dose) && (
@@ -181,20 +183,20 @@ export function MedCard({
                       size="sm"
                       disabled={loading}
                       aria-expanded={snoozing === key}
-                      aria-label={`${med.name} ${label}をあとで通知`}
+                      aria-label={tr("{0} {1}をあとで通知", med.name, label)}
                       onClick={() => setSnoozing(snoozing === key ? null : key)}
                     >
-                      あとで通知
+                      {tr("あとで通知")}
                     </Button>
                   )}
                   <Button
                     variant="ghost"
                     size="sm"
                     disabled={loading}
-                    aria-label={`${med.name} ${label}を飲まない`}
+                    aria-label={tr("{0} {1}を飲まない", med.name, label)}
                     onClick={() => run(() => onSkip(med, dose))}
                   >
-                    今回は飲まない
+                    {tr("今回は飲まない")}
                   </Button>
                 </div>
               )}
@@ -213,7 +215,7 @@ export function MedCard({
                         })
                       }
                     >
-                      {minutes}分後
+                      {tr("{0}分後", minutes)}
                     </Button>
                   ))}
                 </div>
@@ -238,7 +240,7 @@ export function MedCard({
               : "mt-2 text-sm text-muted"
           }
         >
-          残り {med.stock.remaining}
+          {tr("残り {0}", med.stock.remaining)}
           {med.stock.message && ` · ${med.stock.message}`}
         </p>
       )}
@@ -257,17 +259,17 @@ export function MedCard({
             size="sm"
             onClick={() => setEditingStock(true)}
           >
-            {med.stock ? "残数を変更" : "残数を数える"}
+            {med.stock ? tr("残数を変更") : tr("残数を数える")}
           </Button>
         )}
         {onEdit && (
           <Button variant="outline" size="sm" onClick={() => onEdit(med)}>
-            編集
+            {tr("編集")}
           </Button>
         )}
         {onDelete && (
           <Button variant="ghost" size="sm" onClick={() => onDelete(med.id)}>
-            削除
+            {tr("削除")}
           </Button>
         )}
       </div>

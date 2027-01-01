@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatTokyo } from "@/lib/timezone";
 import type { MealHistoryResult } from "@/lib/meal-stats";
+import { useTr } from "@/lib/i18n/use-tr";
 
 type MealLog = {
   id: string;
@@ -28,6 +29,7 @@ type MealLog = {
 type Tab = "today" | "week" | "month";
 
 export default function DietPage() {
+  const { tr } = useTr();
   const [tab, setTab] = useState<Tab>("today");
   const [presets, setPresets] = useState<FoodPreset[]>([]);
   const [customItems, setCustomItems] = useState<UserFoodItem[]>([]);
@@ -84,7 +86,7 @@ export default function DietPage() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        name: preset.nameJa,
+        name: preset.isCustom ? preset.nameJa : tr(preset.nameJa),
         calories: preset.calories,
         presetId: preset.isCustom ? undefined : preset.id,
         userFoodItemId: preset.isCustom ? preset.id : undefined,
@@ -114,7 +116,7 @@ export default function DietPage() {
   }
 
   async function deleteLog(id: string) {
-    if (!confirm("この記録を削除しますか？")) return;
+    if (!confirm(tr("この記録を削除しますか？"))) return;
     await fetch(`/api/diet/logs/${id}`, { method: "DELETE" });
     refresh();
   }
@@ -128,13 +130,13 @@ export default function DietPage() {
     <div className="space-y-6">
       <header>
         <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold text-emerald-nut-dark">食事・カロリー</h1>
+          <h1 className="text-2xl font-bold text-emerald-nut-dark">{tr("食事・カロリー")}</h1>
           <div className="flex gap-3 text-xs">
             <Link href="/diet/profile" className="text-emerald-nut-dark underline">
-              栄養プロフィール
+              {tr("栄養プロフィール")}
             </Link>
             <Link href="/nutrition" className="text-emerald-nut-dark underline">
-              栄養の知識
+              {tr("栄養の知識")}
             </Link>
           </div>
         </div>
@@ -143,9 +145,9 @@ export default function DietPage() {
       <div className="flex gap-2 rounded-full bg-foil p-1">
         {(
           [
-            ["today", "今日"],
-            ["week", "週間"],
-            ["month", "月間"],
+            ["today", tr("今日")],
+            ["week", tr("週間")],
+            ["month", tr("月間")],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -166,12 +168,12 @@ export default function DietPage() {
       {tab === "today" ? (
         <>
           <Card className="p-4 text-center border-emerald-nut/30">
-            <p className="text-sm text-muted">本日の合計</p>
+            <p className="text-sm text-muted">{tr("本日の合計")}</p>
             <p className="text-3xl font-bold text-emerald-nut-dark">
               {totalCalories}{" "}
               <span className="text-lg font-normal">/ {dailyCalorieGoal} kcal</span>
             </p>
-            <p className="text-xs text-muted mt-1">目標の {percentOfGoal}%</p>
+            <p className="text-xs text-muted mt-1">{tr("目標の {0}%", percentOfGoal)}</p>
           </Card>
 
           <CalorieAdviceCard
@@ -190,20 +192,20 @@ export default function DietPage() {
 
           {customPresets.length > 0 && (
             <section>
-              <h2 className="font-semibold text-sm mb-3">マイメニュー（クイック追加）</h2>
+              <h2 className="font-semibold text-sm mb-3">{tr("マイメニュー（クイック追加）")}</h2>
               <FoodPresetGrid presets={customPresets} onSelect={addMeal} loading={loading} />
             </section>
           )}
 
           <section>
-            <h2 className="font-semibold text-sm mb-3">クイック追加（ベトナム料理）</h2>
+            <h2 className="font-semibold text-sm mb-3">{tr("クイック追加（ベトナム料理）")}</h2>
             <FoodPresetGrid presets={globalPresets} onSelect={addMeal} loading={loading} />
           </section>
 
           <section>
-            <h2 className="font-semibold text-sm mb-2">本日の記録</h2>
+            <h2 className="font-semibold text-sm mb-2">{tr("本日の記録")}</h2>
             {logs.length === 0 ? (
-              <p className="text-sm text-muted">まだ記録がありません</p>
+              <p className="text-sm text-muted">{tr("まだ記録がありません")}</p>
             ) : (
               <ul className="space-y-2">
                 {logs.map((log) => (
@@ -221,10 +223,10 @@ export default function DietPage() {
                         />
                         <div className="flex gap-2">
                           <Button size="sm" variant="emerald" onClick={() => saveEditLog(log.id)}>
-                            保存
+                            {tr("保存")}
                           </Button>
                           <Button size="sm" variant="outline" onClick={() => setEditingLogId(null)}>
-                            取消
+                            {tr("取消")}
                           </Button>
                         </div>
                       </div>
@@ -243,10 +245,10 @@ export default function DietPage() {
                         </span>
                         <div className="flex gap-1 shrink-0">
                           <Button size="sm" variant="outline" onClick={() => startEditLog(log)}>
-                            編集
+                            {tr("編集")}
                           </Button>
                           <Button size="sm" variant="outline" onClick={() => deleteLog(log.id)}>
-                            削除
+                            {tr("削除")}
                           </Button>
                         </div>
                       </div>
@@ -266,7 +268,7 @@ export default function DietPage() {
           dailyGoal={history.dailyGoal}
         />
       ) : (
-        <p className="text-sm text-muted">読み込み中...</p>
+        <p className="text-sm text-muted">{tr("読み込み中...")}</p>
       )}
     </div>
   );

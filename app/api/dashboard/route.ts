@@ -18,6 +18,7 @@ import {
 } from "@/lib/timezone";
 import { FOOD_TIMING_LABEL } from "@/lib/constants";
 import { getDoseOccurrences, startOfYesterdayTokyo } from "@/lib/med-slots";
+import { getTr } from "@/lib/i18n/server";
 
 function getTodayBounds() {
   const dateStr = todayDateStringTokyo();
@@ -33,7 +34,8 @@ export async function GET() {
   const now = new Date();
   const { start, end, dateStr } = getTodayBounds();
 
-  const [meds, logs, waterLogs, meals, settings] = await Promise.all([
+  const [{ tr }, meds, logs, waterLogs, meals, settings] = await Promise.all([
+    getTr(authResult.userId),
     db.select().from(medications).where(eq(medications.userId, authResult.userId)),
     db
       .select()
@@ -107,7 +109,7 @@ export async function GET() {
         time,
         period: getPeriodFromTimeString(time),
         title: med.name,
-        subtitle: `${med.dosage} · ${FOOD_TIMING_LABEL[med.foodTiming]}`,
+        subtitle: `${med.dosage} · ${tr(FOOD_TIMING_LABEL[med.foodTiming])}`,
         status,
         medicationId: med.id,
       });

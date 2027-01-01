@@ -10,6 +10,7 @@ import {
   sendTestPush,
   type PushState,
 } from "@/lib/push-client";
+import { useTr } from "@/lib/i18n/use-tr";
 
 const HELP: Partial<Record<PushState, string>> = {
   off: "服用時間になると、スマホの画面に通知でお知らせします。「服用済み」にするまでくり返します。",
@@ -23,6 +24,7 @@ const HELP: Partial<Record<PushState, string>> = {
 
 /** With `hideWhenOn`, acts as a banner that disappears once push works. */
 export function PushSetup({ hideWhenOn = false }: { hideWhenOn?: boolean }) {
+  const { tr } = useTr();
   const [state, setState] = useState<PushState>("loading");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -39,7 +41,7 @@ export function PushSetup({ hideWhenOn = false }: { hideWhenOn?: boolean }) {
     try {
       await action();
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : "エラーが発生しました");
+      setMessage(e instanceof Error ? tr(e.message) : tr("エラーが発生しました"));
     } finally {
       setBusy(false);
     }
@@ -54,8 +56,8 @@ export function PushSetup({ hideWhenOn = false }: { hideWhenOn?: boolean }) {
       <div className="flex gap-3">
         <Bell className="h-5 w-5 shrink-0 text-rose-med-dark" aria-hidden />
         <div>
-          <p className="text-sm font-medium">スマホの画面に通知</p>
-          <p className="text-sm text-muted mt-1">{HELP[state]}</p>
+          <p className="text-sm font-medium">{tr("スマホの画面に通知")}</p>
+          <p className="text-sm text-muted mt-1">{tr(HELP[state] ?? "")}</p>
         </div>
       </div>
       {state === "off" && (
@@ -69,12 +71,12 @@ export function PushSetup({ hideWhenOn = false }: { hideWhenOn?: boolean }) {
               setState(next);
               if (next === "on") {
                 await sendTestPush();
-                setMessage("テスト通知を送りました。画面に表示されれば設定完了です。");
+                setMessage(tr("テスト通知を送りました。画面に表示されれば設定完了です。"));
               }
             })
           }
         >
-          通知を許可する
+          {tr("通知を許可する")}
         </Button>
       )}
       {state === "on" && (
@@ -86,12 +88,12 @@ export function PushSetup({ hideWhenOn = false }: { hideWhenOn?: boolean }) {
             run(async () => {
               await sendTestPush();
               setMessage(
-                "テスト通知を送りました。表示されない場合は、スマホの通知設定や集中モードを確認してください。"
+                tr("テスト通知を送りました。表示されない場合は、スマホの通知設定や集中モードを確認してください。")
               );
             })
           }
         >
-          テスト通知を送る
+          {tr("テスト通知を送る")}
         </Button>
       )}
       {message && (

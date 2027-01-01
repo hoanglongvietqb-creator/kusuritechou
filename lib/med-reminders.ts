@@ -25,6 +25,7 @@ import {
 } from "@/lib/med-slots";
 import { sendPushToUser, isPushConfigured } from "@/lib/push";
 import { formatTokyo } from "@/lib/timezone";
+import { getTr } from "@/lib/i18n/server";
 
 export type ReminderToSend = {
   userId: string;
@@ -215,20 +216,25 @@ export async function processMedicationReminders(now = new Date()) {
           r.bucketKey.push
         ));
         if (notYet) {
+          const { tr } = await getTr(r.userId);
           const title =
             r.type === "pre_dose"
-              ? "もうすぐお薬の時間です"
-              : "お薬は飲みましたか？";
+              ? tr("もうすぐお薬の時間です")
+              : tr("お薬は飲みましたか？");
           const body =
             r.type === "pre_dose"
-              ? `${r.medName} — ${r.slotTime}の5分前です`
-              : `${r.medName}（${r.slotTime}）飲んだら「服用済み」にしてください`;
+              ? tr("{0} — {1}の5分前です", r.medName, r.slotTime)
+              : tr("{0}（{1}）飲んだら「服用済み」にしてください", r.medName, r.slotTime);
 
           const result = await sendPushToUser(r.userId, {
             title,
             body,
             url: "/medications",
             tag: doseTag(r.medicationId, r.slotDate, r.slotTime),
+            labels: {
+              taken: tr("服用済み"),
+              snooze: tr("10分後に再通知"),
+            },
             dose: {
               medicationId: r.medicationId,
               slotDate: r.slotDate,

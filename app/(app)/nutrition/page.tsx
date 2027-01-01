@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { AI_DISCLAIMER } from "@/lib/constants";
+import { useTr } from "@/lib/i18n/use-tr";
 
 type Article = {
   slug: string;
@@ -14,6 +15,7 @@ type Article = {
 };
 
 export default function NutritionPage() {
+  const { tr } = useTr();
   const [articles, setArticles] = useState<Article[]>([]);
   const [selected, setSelected] = useState<{
     slug: string;
@@ -47,7 +49,7 @@ export default function NutritionPage() {
     const data = await res.json();
     setLoading(false);
     if (!res.ok) {
-      setAnswer(data.error ?? "エラー");
+      setAnswer(tr(data.error ?? "エラー"));
       return;
     }
     setAnswer(data.answer);
@@ -57,10 +59,10 @@ export default function NutritionPage() {
     <div className="space-y-6">
       <div>
         <Link href="/diet" className="text-sm text-emerald-nut-dark">
-          ← 食事
+          {tr("← 食事")}
         </Link>
         <h1 className="text-2xl font-bold text-emerald-nut-dark mt-2">
-          栄養の知識
+          {tr("栄養の知識")}
         </h1>
       </div>
 
@@ -71,11 +73,11 @@ export default function NutritionPage() {
             className="text-sm text-emerald-nut-dark underline"
             onClick={() => setSelected(null)}
           >
-            ← 一覧に戻る
+            {tr("← 一覧に戻る")}
           </button>
-          <h2 className="font-bold">{selected.titleJa}</h2>
+          <h2 className="font-bold">{tr(selected.titleJa)}</h2>
           <div className="text-sm whitespace-pre-wrap text-muted leading-relaxed">
-            {selected.bodyMd}
+            {tr(selected.bodyMd)}
           </div>
         </Card>
       ) : (
@@ -87,7 +89,7 @@ export default function NutritionPage() {
                 onClick={() => openArticle(a.slug)}
                 className="w-full text-left bg-emerald-50 rounded-xl px-3 py-3 text-sm hover:bg-emerald-100"
               >
-                {a.titleJa}
+                {tr(a.titleJa)}
               </button>
             </li>
           ))}
@@ -95,22 +97,22 @@ export default function NutritionPage() {
       )}
 
       <Card className="p-4 space-y-3 border-violet-ai/30">
-        <h2 className="font-semibold text-sm text-violet-ai-dark">AIに質問</h2>
+        <h2 className="font-semibold text-sm text-violet-ai-dark">{tr("AIに質問")}</h2>
         <Input
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          placeholder="例：デスクワーク向けの昼食は？"
+          placeholder={tr("例：デスクワーク向けの昼食は？")}
           onKeyDown={(e) => e.key === "Enter" && askAi()}
         />
         <Button variant="violet" onClick={askAi} disabled={loading}>
-          {loading ? "考え中..." : "質問する"}
+          {loading ? tr("考え中...") : tr("質問する")}
         </Button>
         {answer && (
           <p className="text-sm bg-slate-50 rounded-xl p-3 whitespace-pre-wrap">
             {answer}
           </p>
         )}
-        <p className="text-[10px] text-muted">{AI_DISCLAIMER}</p>
+        <p className="text-[10px] text-muted">{tr(AI_DISCLAIMER)}</p>
       </Card>
     </div>
   );

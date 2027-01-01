@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useTr } from "@/lib/i18n/use-tr";
 
 type StockEditorProps = {
   remaining: number | null;
@@ -17,6 +18,7 @@ export function StockEditor({
   onSave,
   onClose,
 }: StockEditorProps) {
+  const { tr } = useTr();
   const [current, setCurrent] = useState(String(remaining ?? ""));
   const [received, setReceived] = useState("");
   const [perDose, setPerDose] = useState(String(unitsPerDose));
@@ -30,7 +32,7 @@ export function StockEditor({
       await onSave(stock, Number(perDose));
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "保存に失敗しました");
+      setError(e instanceof Error ? tr(e.message) : tr("保存に失敗しました"));
       setBusy(false);
     }
   }
@@ -51,7 +53,7 @@ export function StockEditor({
     >
       <div className="grid grid-cols-2 gap-2">
         <label className="text-sm">
-          今ある数
+          {tr("今ある数")}
           <Input
             {...number}
             min={0}
@@ -62,7 +64,7 @@ export function StockEditor({
           />
         </label>
         <label className="text-sm">
-          1回に飲む数
+          {tr("1回に飲む数")}
           <Input
             {...number}
             min={0.1}
@@ -74,7 +76,7 @@ export function StockEditor({
         </label>
       </div>
       <label className="block text-sm">
-        新しく受け取った数（任意・足します）
+        {tr("新しく受け取った数（任意・足します）")}
         <Input
           {...number}
           min={0}
@@ -90,7 +92,7 @@ export function StockEditor({
       )}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="rose" size="sm" disabled={busy}>
-          保存
+          {tr("保存")}
         </Button>
         <Button
           type="button"
@@ -99,7 +101,7 @@ export function StockEditor({
           disabled={busy}
           onClick={onClose}
         >
-          キャンセル
+          {tr("キャンセル")}
         </Button>
         {remaining !== null && (
           <Button
@@ -110,7 +112,7 @@ export function StockEditor({
             disabled={busy}
             onClick={() => save(null)}
           >
-            数えるのをやめる
+            {tr("数えるのをやめる")}
           </Button>
         )}
       </div>

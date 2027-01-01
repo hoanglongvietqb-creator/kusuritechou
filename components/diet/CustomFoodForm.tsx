@@ -4,12 +4,14 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
+import { useTr } from "@/lib/i18n/use-tr";
 
 type CustomFoodFormProps = {
   onCreated: () => void;
 };
 
 export function CustomFoodForm({ onCreated }: CustomFoodFormProps) {
+  const { tr } = useTr();
   const [nameJa, setNameJa] = useState("");
   const [calories, setCalories] = useState("");
   const [kind, setKind] = useState<"food" | "drink">("food");
@@ -21,7 +23,7 @@ export function CustomFoodForm({ onCreated }: CustomFoodFormProps) {
     setError("");
     const kcal = parseInt(calories, 10);
     if (!nameJa.trim() || !kcal) {
-      setError("名前とカロリーを入力してください");
+      setError(tr("名前とカロリーを入力してください"));
       return;
     }
 
@@ -35,7 +37,7 @@ export function CustomFoodForm({ onCreated }: CustomFoodFormProps) {
 
     if (!res.ok) {
       const data = await res.json();
-      setError(data.error ?? "追加に失敗しました");
+      setError(tr(data.error ?? "追加に失敗しました"));
       return;
     }
 
@@ -46,16 +48,16 @@ export function CustomFoodForm({ onCreated }: CustomFoodFormProps) {
 
   return (
     <Card className="p-4 border-emerald-nut/30">
-      <h3 className="font-semibold text-sm mb-3">自分のメニューを追加</h3>
+      <h3 className="font-semibold text-sm mb-3">{tr("自分のメニューを追加")}</h3>
       <form onSubmit={handleSubmit} className="space-y-3">
         <Input
-          placeholder="名前（例：緑茶、フォー）"
+          placeholder={tr("名前（例：緑茶、フォー）")}
           value={nameJa}
           onChange={(e) => setNameJa(e.target.value)}
         />
         <Input
           type="number"
-          placeholder="カロリー (kcal)"
+          placeholder={tr("カロリー (kcal)")}
           value={calories}
           onChange={(e) => setCalories(e.target.value)}
         />
@@ -71,13 +73,13 @@ export function CustomFoodForm({ onCreated }: CustomFoodFormProps) {
                   : "border-gray-200 text-muted"
               }`}
             >
-              {k === "food" ? "食べ物" : "飲み物"}
+              {k === "food" ? tr("食べ物") : tr("飲み物")}
             </button>
           ))}
         </div>
         {error && <p className="text-sm text-red-600">{error}</p>}
         <Button type="submit" variant="emerald" className="w-full" disabled={loading}>
-          {loading ? "追加中..." : "追加"}
+          {loading ? tr("追加中...") : tr("追加")}
         </Button>
       </form>
     </Card>

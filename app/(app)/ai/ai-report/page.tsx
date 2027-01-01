@@ -5,10 +5,12 @@ import { Button } from "@/components/ui/button";
 import { ReportTabs } from "@/components/ai/ReportTabs";
 import type { AiPeriodReportResult, AiReportResult } from "@/lib/db/schema";
 import Link from "next/link";
+import { useTr } from "@/lib/i18n/use-tr";
 
 type ReportScope = "day" | "week" | "month";
 
 export default function AiReportPage() {
+  const { tr } = useTr();
   const [scope, setScope] = useState<ReportScope>("day");
   const [result, setResult] = useState<AiReportResult | AiPeriodReportResult | null>(
     null
@@ -54,35 +56,35 @@ export default function AiReportPage() {
         body: JSON.stringify(body),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "分析に失敗しました");
+      if (!res.ok) throw new Error(tr(data.error ?? "分析に失敗しました"));
       setResult(data.result);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "エラー");
+      setError(e instanceof Error ? tr(e.message) : tr("エラー"));
     } finally {
       setLoading(false);
     }
   }
 
   const scopeLabel =
-    scope === "day" ? "本日" : scope === "week" ? "週間" : "月間";
+    scope === "day" ? tr("本日") : scope === "week" ? tr("週間") : tr("月間");
 
   return (
     <div className="space-y-6">
       <div>
         <Link href="/health" className="text-sm text-violet-ai-dark">
-          ← 健康
+          {tr("← 健康")}
         </Link>
         <h1 className="text-2xl font-bold text-violet-ai-dark mt-2">
-          AI栄養レポート
+          {tr("AI栄養レポート")}
         </h1>
       </div>
 
       <div className="flex gap-2 rounded-xl bg-violet-100 p-1">
         {(
           [
-            ["day", "今日"],
-            ["week", "週間"],
-            ["month", "月間"],
+            ["day", tr("今日")],
+            ["week", tr("週間")],
+            ["month", tr("月間")],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -102,7 +104,7 @@ export default function AiReportPage() {
 
       {!geminiConfigured && (
         <p className="text-sm text-amber-700 bg-amber-50 rounded-xl p-3">
-          GEMINI_API_KEY が未設定です。Vercelの環境変数にキーを追加して再デプロイしてください。
+          {tr("GEMINI_API_KEY が未設定です。Vercelの環境変数にキーを追加して再デプロイしてください。")}
         </p>
       )}
 
@@ -113,11 +115,11 @@ export default function AiReportPage() {
           disabled={loading || !geminiConfigured}
           onClick={() => analyze(false)}
         >
-          {loading ? "分析中..." : `${scopeLabel}の分析を開始`}
+          {loading ? tr("分析中...") : tr("{0}の分析を開始", scopeLabel)}
         </Button>
         {result && (
           <Button variant="outline" disabled={loading} onClick={() => analyze(true)}>
-            再分析
+            {tr("再分析")}
           </Button>
         )}
       </div>
@@ -130,8 +132,8 @@ export default function AiReportPage() {
         !loading && (
           <p className="text-sm text-muted text-center py-8">
             {hasData
-              ? `${scopeLabel}のデータを記録してから分析を開始してください`
-              : `まだ${scopeLabel}の記録がありません。水分・食事・服薬を記録してください`}
+              ? tr("{0}のデータを記録してから分析を開始してください", scopeLabel)
+              : tr("まだ{0}の記録がありません。水分・食事・服薬を記録してください", scopeLabel)}
           </p>
         )
       )}

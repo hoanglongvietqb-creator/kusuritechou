@@ -27,6 +27,8 @@ export type PushPayload = {
   url?: string;
   /** Notifications with the same tag replace each other. */
   tag?: string;
+  /** Button texts for a dose reminder; sw.js has Japanese defaults. */
+  labels?: { taken: string; snooze: string };
   dose?: { medicationId: string; slotDate: string; slotTime: string };
 };
 

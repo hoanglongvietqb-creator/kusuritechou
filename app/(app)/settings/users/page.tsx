@@ -10,6 +10,7 @@ import {
   MIN_PASSWORD_LENGTH,
 } from "@/lib/passwords";
 import { formatTokyo } from "@/lib/timezone";
+import { useTr } from "@/lib/i18n/use-tr";
 
 type User = {
   id: string;
@@ -36,6 +37,7 @@ async function send(url: string, method: string, body: object) {
 }
 
 export default function UsersPage() {
+  const { tr } = useTr();
   const [users, setUsers] = useState<User[] | null>(null);
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
@@ -49,14 +51,14 @@ export default function UsersPage() {
     const res = await fetch("/api/admin/users");
     if (!res.ok) {
       const data = await res.json().catch(() => null);
-      throw new Error(data?.error ?? "読み込めませんでした");
+      throw new Error(tr(data?.error ?? "読み込めませんでした"));
     }
     setUsers(await res.json());
   }, []);
 
   useEffect(() => {
     setPassword(generateTemporaryPassword());
-    load().catch((e) => setError(e.message));
+    load().catch((e) => setError(tr(e.message)));
   }, [load]);
 
   async function run(action: () => Promise<void>) {
@@ -66,7 +68,7 @@ export default function UsersPage() {
       await action();
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "失敗しました");
+      setError(e instanceof Error ? tr(e.message) : tr("失敗しました"));
     } finally {
       setBusy(false);
     }
@@ -94,7 +96,7 @@ export default function UsersPage() {
     if (
       disabling &&
       !confirm(
-        `${user.email} を無効にしますか？\nすぐにログアウトされ、服薬の通知も止まります。記録は残ります。`
+        tr("{0} を無効にしますか？\nすぐにログアウトされ、服薬の通知も止まります。記録は残ります。", user.email)
       )
     ) {
       return;
@@ -109,7 +111,7 @@ export default function UsersPage() {
   function resetPassword(user: User) {
     if (
       !confirm(
-        `${user.email} に新しい初期パスワードを発行しますか？\n今のパスワードは使えなくなります。`
+        tr("{0} に新しい初期パスワードを発行しますか？\n今のパスワードは使えなくなります。", user.email)
       )
     ) {
       return;
@@ -125,9 +127,9 @@ export default function UsersPage() {
     <div className="space-y-6">
       <div>
         <Link href="/settings" className="text-sm text-muted">
-          ← 設定
+          {tr("← 設定")}
         </Link>
-        <h1 className="text-2xl font-bold mt-2">ユーザー管理</h1>
+        <h1 className="text-2xl font-bold mt-2">{tr("ユーザー管理")}</h1>
       </div>
 
       {error && (
@@ -138,15 +140,15 @@ export default function UsersPage() {
 
       {issued && (
         <Card className="space-y-2 border-emerald-nut bg-emerald-50" role="status">
-          <p className="font-semibold">ログイン情報を本人に伝えてください</p>
+          <p className="font-semibold">{tr("ログイン情報を本人に伝えてください")}</p>
           <dl className="text-sm">
             <dt className="text-muted">ID</dt>
             <dd className="break-all font-mono">{issued.email}</dd>
-            <dt className="mt-1 text-muted">初期パスワード</dt>
+            <dt className="mt-1 text-muted">{tr("初期パスワード")}</dt>
             <dd className="break-all font-mono">{issued.password}</dd>
           </dl>
           <p className="text-xs text-muted">
-            このパスワードは、この画面を閉じると二度と表示されません。
+            {tr("このパスワードは、この画面を閉じると二度と表示されません。")}
           </p>
           <div className="flex gap-2">
             <Button
@@ -155,26 +157,26 @@ export default function UsersPage() {
               onClick={() =>
                 navigator.clipboard
                   .writeText(
-                    `くらしノート\n${window.location.origin}/login\nID: ${issued.email}\n初期パスワード: ${issued.password}\n※はじめてのログインで変更してください`
+                    tr("くらしノート\n{0}/login\nID: {1}\n初期パスワード: {2}\n※はじめてのログインで変更してください", window.location.origin, issued.email, issued.password)
                   )
                   .then(() => setCopied(true))
-                  .catch(() => setError("コピーできませんでした"))
+                  .catch(() => setError(tr("コピーできませんでした")))
               }
             >
-              {copied ? "コピーしました" : "コピー"}
+              {copied ? tr("コピーしました") : tr("コピー")}
             </Button>
             <Button variant="ghost" size="sm" onClick={() => setIssued(null)}>
-              閉じる
+              {tr("閉じる")}
             </Button>
           </div>
         </Card>
       )}
 
       <Card>
-        <h2 className="font-semibold">ユーザーを追加</h2>
+        <h2 className="font-semibold">{tr("ユーザーを追加")}</h2>
         <form onSubmit={create} className="mt-3 space-y-3">
           <label className="block text-sm font-medium">
-            メールアドレス（ログインID）
+            {tr("メールアドレス（ログインID）")}
             <Input
               type="email"
               autoComplete="off"
@@ -184,7 +186,7 @@ export default function UsersPage() {
             />
           </label>
           <label className="block text-sm font-medium">
-            名前（任意）
+            {tr("名前（任意）")}
             <Input
               autoComplete="off"
               maxLength={100}
@@ -193,7 +195,7 @@ export default function UsersPage() {
             />
           </label>
           <label className="block text-sm font-medium">
-            初期パスワード
+            {tr("初期パスワード")}
             <Input
               className="font-mono"
               autoComplete="off"
@@ -206,17 +208,17 @@ export default function UsersPage() {
             />
           </label>
           <p className="text-xs text-muted">
-            自動で作成した値です。変更もできますが、人ごとに別のものにしてください。
+            {tr("自動で作成した値です。変更もできますが、人ごとに別のものにしてください。")}
           </p>
           <Button type="submit" className="w-full" disabled={busy}>
-            追加する
+            {tr("追加する")}
           </Button>
         </form>
       </Card>
 
       <section className="space-y-3">
         <h2 className="font-semibold">
-          ユーザー一覧{users && `（${users.length}）`}
+          {tr("ユーザー一覧")}{users && `（${users.length}）`}
         </h2>
         {users?.map((user) => (
           <Card key={user.id} className="text-sm">
@@ -232,15 +234,15 @@ export default function UsersPage() {
                     : "shrink-0 rounded-full bg-slate-200 px-2 py-0.5 text-slate-700"
                 }
               >
-                {user.status === "active" ? "有効" : "無効"}
+                {user.status === "active" ? tr("有効") : tr("無効")}
               </span>
             </div>
             <p className="mt-1 text-xs text-muted">
               {user.lastLoginAt
-                ? `最終ログイン ${formatTokyo(new Date(user.lastLoginAt), "yyyy/MM/dd HH:mm")}`
-                : "ログイン記録なし"}
-              {user.mustChangePassword && " · 初期パスワード未変更"}
-              {user.isAdmin && " · 管理者"}
+                ? tr("最終ログイン {0}", formatTokyo(new Date(user.lastLoginAt), "yyyy/MM/dd HH:mm"))
+                : tr("ログイン記録なし")}
+              {user.mustChangePassword && tr(" · 初期パスワード未変更")}
+              {user.isAdmin && tr(" · 管理者")}
             </p>
             {!user.isAdmin && (
               <div className="mt-2 flex flex-wrap justify-end gap-2">
@@ -248,19 +250,19 @@ export default function UsersPage() {
                   variant="ghost"
                   size="sm"
                   disabled={busy}
-                  aria-label={`${user.email} の初期パスワードを再発行`}
+                  aria-label={tr("{0} の初期パスワードを再発行", user.email)}
                   onClick={() => resetPassword(user)}
                 >
-                  パスワード再発行
+                  {tr("パスワード再発行")}
                 </Button>
                 <Button
                   variant="outline"
                   size="sm"
                   disabled={busy}
-                  aria-label={`${user.email} を${user.status === "active" ? "無効" : "有効"}にする`}
+                  aria-label={tr(user.status === "active" ? "{0} を無効にする" : "{0} を有効にする", user.email)}
                   onClick={() => toggle(user)}
                 >
-                  {user.status === "active" ? "無効にする" : "有効にする"}
+                  {user.status === "active" ? tr("無効にする") : tr("有効にする")}
                 </Button>
               </div>
             )}

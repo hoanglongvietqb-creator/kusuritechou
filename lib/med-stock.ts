@@ -1,9 +1,11 @@
+import { translate } from "@/lib/i18n/translate";
 import {
-  formatDateJa,
   addDays,
+  formatDate,
   isScheduledOn,
   type DaySchedule,
 } from "@/lib/med-schedule";
+import type { Locale } from "@/lib/profile";
 
 /** Warn while there is still time to visit a clinic or pharmacy. */
 export const LOW_STOCK_DAYS = 7;
@@ -49,8 +51,12 @@ export function isLowStock(runOut: string | null, today: string): boolean {
   return runOut !== null && runOut <= addDays(today, LOW_STOCK_DAYS);
 }
 
-export function runOutMessage(runOut: string, today: string): string {
+export function runOutMessage(
+  runOut: string,
+  today: string,
+  locale: Locale = "ja"
+): string {
   return runOut === today
-    ? "今日の分が足りません"
-    : `${formatDateJa(runOut)}に足りなくなります`;
+    ? translate(locale, "今日の分が足りません")
+    : translate(locale, "{0}に足りなくなります", formatDate(runOut, locale));
 }

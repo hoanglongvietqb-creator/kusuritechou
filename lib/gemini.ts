@@ -5,6 +5,8 @@ import {
   type FunctionDeclaration,
   type Part,
 } from "@google/genai";
+import { promptFor } from "@/lib/i18n/server";
+import type { Locale } from "@/lib/profile";
 
 let client: GoogleGenAI | null = null;
 
@@ -126,7 +128,8 @@ caloriesは整数。不明な場合は一般的な1人前で推定。`;
 
 export async function analyzeMealImage(
   base64: string,
-  mimeType: string
+  mimeType: string,
+  locale: Locale = "ja"
 ): Promise<MealImageAnalysis> {
   const ai = getClient();
   const response = await ai.models.generateContent({
@@ -137,12 +140,15 @@ export async function analyzeMealImage(
         parts: [
           { inlineData: { mimeType, data: base64 } },
           {
-            text: "この食事の名前（日本語）と推定カロリー（kcal）をJSONで返してください。",
+            text: promptFor(
+              locale,
+              "この食事の名前（日本語）と推定カロリー（kcal）をJSONで返してください。"
+            ),
           },
         ],
       },
     ],
-    config: { systemInstruction: MEAL_VISION_SYSTEM },
+    config: { systemInstruction: promptFor(locale, MEAL_VISION_SYSTEM) },
   });
 
   const raw = response.text ?? "";

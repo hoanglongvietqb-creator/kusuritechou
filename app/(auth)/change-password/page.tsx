@@ -7,8 +7,10 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { MIN_PASSWORD_LENGTH } from "@/lib/passwords";
 import { signOutDevice } from "@/lib/sign-out";
+import { useTr } from "@/lib/i18n/use-tr";
 
 export default function ChangePasswordPage() {
+  const { tr } = useTr();
   const [account, setAccount] = useState<{
     email: string;
     mustChangePassword: boolean;
@@ -27,7 +29,7 @@ export default function ChangePasswordPage() {
         setAccount(await res.json());
       })
       .catch(() =>
-        setError("接続できませんでした。通信状況を確認して、開き直してください。")
+        setError(tr("接続できませんでした。通信状況を確認して、開き直してください。"))
       );
   }, []);
 
@@ -35,7 +37,7 @@ export default function ChangePasswordPage() {
     e.preventDefault();
     setError("");
     if (password !== confirm) {
-      setError("新しいパスワードが一致しません");
+      setError(tr("新しいパスワードが一致しません"));
       return;
     }
     setBusy(true);
@@ -50,7 +52,7 @@ export default function ChangePasswordPage() {
       });
       if (!res.ok) {
         const data = await res.json().catch(() => null);
-        setError(data?.error ?? "変更に失敗しました");
+        setError(tr(data?.error ?? "変更に失敗しました"));
         setBusy(false);
         return;
       }
@@ -62,7 +64,7 @@ export default function ChangePasswordPage() {
       });
       window.location.replace(result?.error ? "/login" : "/");
     } catch {
-      setError("変更に失敗しました。通信状況を確認してください。");
+      setError(tr("変更に失敗しました。通信状況を確認してください。"));
       setBusy(false);
     }
   }
@@ -70,10 +72,10 @@ export default function ChangePasswordPage() {
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-4">
       <Card className="p-6">
-        <CardTitle className="text-center">パスワードの変更</CardTitle>
+        <CardTitle className="text-center">{tr("パスワードの変更")}</CardTitle>
         {account?.mustChangePassword && (
           <p className="mt-2 text-sm text-muted">
-            はじめてのログインです。初期パスワードを、自分だけが知っているものに変更してください。
+            {tr("はじめてのログインです。初期パスワードを、自分だけが知っているものに変更してください。")}
           </p>
         )}
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
@@ -86,8 +88,8 @@ export default function ChangePasswordPage() {
           />
           <label className="block text-sm font-medium">
             {account?.mustChangePassword
-              ? "初期パスワード"
-              : "今のパスワード"}
+              ? tr("初期パスワード")
+              : tr("今のパスワード")}
             <Input
               type="password"
               autoComplete="current-password"
@@ -97,7 +99,7 @@ export default function ChangePasswordPage() {
             />
           </label>
           <label className="block text-sm font-medium">
-            新しいパスワード（{MIN_PASSWORD_LENGTH}文字以上）
+            {tr("新しいパスワード（{0}文字以上）", MIN_PASSWORD_LENGTH)}
             <Input
               type="password"
               autoComplete="new-password"
@@ -108,7 +110,7 @@ export default function ChangePasswordPage() {
             />
           </label>
           <label className="block text-sm font-medium">
-            新しいパスワード（確認）
+            {tr("新しいパスワード（確認）")}
             <Input
               type="password"
               autoComplete="new-password"
@@ -123,7 +125,7 @@ export default function ChangePasswordPage() {
             </p>
           )}
           <Button type="submit" className="w-full" disabled={busy || !account}>
-            変更する
+            {tr("変更する")}
           </Button>
           <Button
             type="button"
@@ -136,7 +138,7 @@ export default function ChangePasswordPage() {
                 : window.location.replace("/settings")
             }
           >
-            {account?.mustChangePassword ? "ログアウト" : "キャンセル"}
+            {account?.mustChangePassword ? tr("ログアウト") : tr("キャンセル")}
           </Button>
         </form>
       </Card>

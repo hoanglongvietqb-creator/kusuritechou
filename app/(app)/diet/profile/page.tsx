@@ -11,6 +11,7 @@ import {
   computeDailyCalorieGoal,
 } from "@/lib/tdee";
 import type { ActivityLevel, Gender, GoalType } from "@/lib/db/schema";
+import { useTr } from "@/lib/i18n/use-tr";
 
 type ProfileForm = {
   gender: Gender;
@@ -31,6 +32,7 @@ const defaultForm: ProfileForm = {
 };
 
 export default function DietProfilePage() {
+  const { tr } = useTr();
   const [form, setForm] = useState<ProfileForm>(defaultForm);
   const [savedGoal, setSavedGoal] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -70,35 +72,35 @@ export default function DietProfilePage() {
     });
     const data = await res.json();
     if (!res.ok) {
-      setMessage(data.error ?? "保存に失敗しました");
+      setMessage(tr(data.error ?? "保存に失敗しました"));
     } else {
       setSavedGoal(data.dailyCalorieGoal);
-      setMessage("保存しました");
+      setMessage(tr("保存しました"));
     }
     setSaving(false);
   }
 
   if (loading) {
-    return <p className="text-sm text-muted">読み込み中...</p>;
+    return <p className="text-sm text-muted">{tr("読み込み中...")}</p>;
   }
 
   return (
     <div className="space-y-6">
       <header>
         <Link href="/diet" className="text-sm text-emerald-nut-dark underline">
-          ← 食事記録へ
+          {tr("← 食事記録へ")}
         </Link>
         <h1 className="text-2xl font-bold text-emerald-nut-dark mt-2">
-          栄養プロフィール
+          {tr("栄養プロフィール")}
         </h1>
         <p className="text-sm text-muted mt-1">
-          身長・体重・活動量から1日の目標カロリー（TDEE推定）を計算します。
+          {tr("身長・体重・活動量から1日の目標カロリー（TDEE推定）を計算します。")}
         </p>
       </header>
 
       <Card className="p-4 space-y-4">
         <div>
-          <label className="text-xs text-muted">性別</label>
+          <label className="text-xs text-muted">{tr("性別")}</label>
           <select
             className="w-full mt-1 rounded-xl border px-3 py-2 text-sm"
             value={form.gender}
@@ -106,14 +108,14 @@ export default function DietProfilePage() {
               setForm((f) => ({ ...f, gender: e.target.value as Gender }))
             }
           >
-            <option value="male">男性</option>
-            <option value="female">女性</option>
-            <option value="other">その他 / 未指定</option>
+            <option value="male">{tr("男性")}</option>
+            <option value="female">{tr("女性")}</option>
+            <option value="other">{tr("その他 / 未指定")}</option>
           </select>
         </div>
 
         <div>
-          <label className="text-xs text-muted">生まれ年</label>
+          <label className="text-xs text-muted">{tr("生まれ年")}</label>
           <Input
             type="number"
             value={form.birthYear}
@@ -125,7 +127,7 @@ export default function DietProfilePage() {
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="text-xs text-muted">身長 (cm)</label>
+            <label className="text-xs text-muted">{tr("身長 (cm)")}</label>
             <Input
               type="number"
               value={form.heightCm}
@@ -135,7 +137,7 @@ export default function DietProfilePage() {
             />
           </div>
           <div>
-            <label className="text-xs text-muted">体重 (kg)</label>
+            <label className="text-xs text-muted">{tr("体重 (kg)")}</label>
             <Input
               type="number"
               value={form.weightKg}
@@ -147,7 +149,7 @@ export default function DietProfilePage() {
         </div>
 
         <div>
-          <label className="text-xs text-muted">活動レベル</label>
+          <label className="text-xs text-muted">{tr("活動レベル")}</label>
           <select
             className="w-full mt-1 rounded-xl border px-3 py-2 text-sm"
             value={form.activityLevel}
@@ -161,18 +163,18 @@ export default function DietProfilePage() {
             {(Object.entries(ACTIVITY_LABELS) as [ActivityLevel, string][]).map(
               ([value, label]) => (
                 <option key={value} value={value}>
-                  {label}
+                  {tr(label)}
                 </option>
               )
             )}
           </select>
           <p className="text-[10px] text-muted mt-1">
-            デスクワーク中心の方は「ほぼ座り仕事」を選ぶと目安に近くなります。
+            {tr("デスクワーク中心の方は「ほぼ座り仕事」を選ぶと目安に近くなります。")}
           </p>
         </div>
 
         <div>
-          <label className="text-xs text-muted">目標</label>
+          <label className="text-xs text-muted">{tr("目標")}</label>
           <select
             className="w-full mt-1 rounded-xl border px-3 py-2 text-sm"
             value={form.goalType}
@@ -183,7 +185,7 @@ export default function DietProfilePage() {
             {(Object.entries(GOAL_LABELS) as [GoalType, string][]).map(
               ([value, label]) => (
                 <option key={value} value={value}>
-                  {label}
+                  {tr(label)}
                 </option>
               )
             )}
@@ -191,23 +193,23 @@ export default function DietProfilePage() {
         </div>
 
         <Card className="p-3 bg-emerald-50 text-center border-emerald-nut/20">
-          <p className="text-xs text-muted">推定1日カロリー（保存時に反映）</p>
+          <p className="text-xs text-muted">{tr("推定1日カロリー（保存時に反映）")}</p>
           <p className="text-2xl font-bold text-emerald-nut-dark">
             {previewGoal} <span className="text-base font-normal">kcal</span>
           </p>
           {savedGoal !== null && savedGoal !== previewGoal && (
-            <p className="text-[10px] text-muted">保存済み: {savedGoal} kcal</p>
+            <p className="text-[10px] text-muted">{tr("保存済み: {0} kcal", savedGoal)}</p>
           )}
         </Card>
 
         <Button variant="emerald" className="w-full" onClick={save} disabled={saving}>
-          {saving ? "保存中..." : "保存する"}
+          {saving ? tr("保存中...") : tr("保存する")}
         </Button>
         {message && <p className="text-sm text-center text-muted">{message}</p>}
       </Card>
 
       <p className="text-[10px] text-muted leading-relaxed">
-        ※ Mifflin-St Jeor式による推定値です。医療アドバイスではありません。
+        {tr("※ Mifflin-St Jeor式による推定値です。医療アドバイスではありません。")}
       </p>
     </div>
   );

@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTr } from "@/lib/i18n/use-tr";
 
 /** Explains why the app opened here; see the offline handling in sw.js. */
 export function OfflineNote() {
+  const { tr } = useTr();
   const [offline, setOffline] = useState(false);
 
   useEffect(() => {
@@ -20,7 +22,7 @@ export function OfflineNote() {
   if (!offline) return null;
   return (
     <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
-      インターネットにつながっていないため、電話番号だけを表示しています。
+      {tr("インターネットにつながっていないため、電話番号だけを表示しています。")}
     </p>
   );
 }

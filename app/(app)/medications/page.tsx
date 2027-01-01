@@ -12,10 +12,12 @@ import Link from "next/link";
 import { PushSetup } from "@/components/PushSetup";
 import { closeDoseNotification } from "@/lib/push-client";
 import { doseTag } from "@/lib/med-slots";
+import { useTr } from "@/lib/i18n/use-tr";
 
 const EARLY_CONFIRM_MS = 2 * 60 * 60 * 1000;
 
 export default function MedicationsPage() {
+  const { tr } = useTr();
   const [meds, setMeds] = useState<Medication[]>([]);
   const [loadError, setLoadError] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -49,7 +51,7 @@ export default function MedicationsPage() {
     const early = new Date(dose.at).getTime() - Date.now() > EARLY_CONFIRM_MS;
     if (
       early &&
-      !confirm(`${dose.time}の予定までまだ時間があります。服用済みにしますか？`)
+      !confirm(tr("{0}の予定までまだ時間があります。服用済みにしますか？", dose.time))
     ) {
       return;
     }
@@ -69,12 +71,12 @@ export default function MedicationsPage() {
 
     let result = await send(false);
     if (result.data.error === "duplicate") {
-      if (!confirm(`${result.data.message}\nそれでも記録しますか？`)) return;
+      if (!confirm(tr("{0}\nそれでも記録しますか？", tr(result.data.message)))) return;
       result = await send(true);
     }
     await load();
     if (!result.ok) {
-      throw new Error(result.data.message ?? result.data.error ?? "失敗しました");
+      throw new Error(tr(result.data.message ?? result.data.error ?? "失敗しました"));
     }
     closeDoseNotification(doseTag(med.id, dose.date, dose.time)).catch(() => {});
   }
@@ -82,7 +84,7 @@ export default function MedicationsPage() {
   async function skip(med: Medication, dose: Dose) {
     if (
       !confirm(
-        `${dose.time}の${med.name}を「飲まない」と記録しますか？\nこの回の通知は止まります。`
+        tr("{0}の{1}を「飲まない」と記録しますか？\nこの回の通知は止まります。", dose.time, med.name)
       )
     ) {
       return;
@@ -112,7 +114,7 @@ export default function MedicationsPage() {
     const data = await res.json().catch(() => null);
     await load();
     if (!res.ok) {
-      throw new Error(data?.message ?? data?.error ?? "失敗しました");
+      throw new Error(tr(data?.message ?? data?.error ?? "失敗しました"));
     }
     closeDoseNotification(doseTag(med.id, dose.date, dose.time)).catch(() => {});
   }
@@ -129,18 +131,18 @@ export default function MedicationsPage() {
     });
     if (!res.ok) {
       const data = await res.json().catch(() => null);
-      throw new Error(data?.error ?? "保存に失敗しました");
+      throw new Error(tr(data?.error ?? "保存に失敗しました"));
     }
     await load();
   }
 
   async function undo(med: Medication, dose: Dose) {
-    if (!confirm(`${dose.time}の記録を取り消しますか？`)) return;
+    if (!confirm(tr("{0}の記録を取り消しますか？", dose.time))) return;
     const res = await fetch(
       `/api/medications/${med.id}/log?logId=${dose.logId}`,
       { method: "DELETE" }
     );
-    if (!res.ok) throw new Error("取り消しに失敗しました");
+    if (!res.ok) throw new Error(tr("取り消しに失敗しました"));
     await load();
   }
 
@@ -154,7 +156,7 @@ export default function MedicationsPage() {
     });
     if (!res.ok) {
       const data = await res.json().catch(() => null);
-      throw new Error(data?.error ?? "保存に失敗しました");
+      throw new Error(tr(data?.error ?? "保存に失敗しました"));
     }
     setShowForm(false);
     setEditing(null);
@@ -163,7 +165,7 @@ export default function MedicationsPage() {
 
   async function deleteMed(id: string) {
     if (!confirm(
-        "削除すると、この薬の服用履歴も消えます。\n履歴を残すには、削除せずに「編集」で終了日を設定してください。\n削除しますか？"
+        tr("削除すると、この薬の服用履歴も消えます。\n履歴を残すには、削除せずに「編集」で終了日を設定してください。\n削除しますか？")
       )) return;
     await fetch(`/api/medications/${id}`, { method: "DELETE" });
     load();
@@ -191,24 +193,24 @@ export default function MedicationsPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-rose-med-dark">服薬管理</h1>
+        <h1 className="text-2xl font-bold text-rose-med-dark">{tr("服薬管理")}</h1>
         <div className="flex items-center gap-2">
           <Link
             href="/medications/history"
             className="text-xs text-rose-med-dark underline"
           >
-            履歴
+            {tr("履歴")}
           </Link>
           <Link
             href="/settings/notifications"
             className="text-xs text-rose-med-dark underline"
           >
-            通知
+            {tr("通知")}
           </Link>
           {!showForm && !editing && (
             <Button variant="rose" size="sm" onClick={() => setShowForm(true)}>
               <Plus className="h-4 w-4 mr-1" />
-              追加
+              {tr("追加")}
             </Button>
           )}
         </div>
@@ -230,16 +232,16 @@ export default function MedicationsPage() {
 
       {loadError && (
         <p role="alert" className="text-sm text-amber-700 bg-amber-50 p-3 rounded-lg">
-          読み込めませんでした。通信状況を確認して、画面を開き直してください。
+          {tr("読み込めませんでした。通信状況を確認して、画面を開き直してください。")}
         </p>
       )}
 
       {loading ? (
-        <p className="text-muted text-center">読み込み中...</p>
+        <p className="text-muted text-center">{tr("読み込み中...")}</p>
       ) : meds.length === 0 ? (
         !loadError && (
         <p className="text-muted text-center py-8">
-          薬が登録されていません。追加ボタンから登録してください。
+          {tr("薬が登録されていません。追加ボタンから登録してください。")}
         </p>
         )
       ) : (
@@ -248,7 +250,7 @@ export default function MedicationsPage() {
           {ended.length > 0 && (
             <details className="space-y-4">
               <summary className="cursor-pointer py-2 text-sm text-muted">
-                服用が終わった薬（{ended.length}）
+                {tr("服用が終わった薬（{0}）", ended.length)}
               </summary>
               {ended.map(renderMed)}
             </details>

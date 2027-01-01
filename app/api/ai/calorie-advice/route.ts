@@ -7,6 +7,7 @@ import { userNutritionProfiles } from "@/lib/db/schema";
 import { getMealHistory } from "@/lib/meal-stats";
 import { generateText, isGeminiConfigured } from "@/lib/gemini";
 import { parseJsonFromModel } from "@/lib/ai-parse";
+import { getTr, promptFor } from "@/lib/i18n/server";
 
 const ADVICE_SYSTEM = `あなたは栄養アドバイザーです。デスクワーク中心の生活者向けに、維持カロリーと実際の摂取を比較してアドバイスしてください。
 医療診断は行わず、一般的な生活習慣の提案に留めること。
@@ -43,7 +44,8 @@ export async function POST() {
     );
   }
 
-  const [summary, weekHistory] = await Promise.all([
+  const [{ tr, locale }, summary, weekHistory] = await Promise.all([
+    getTr(authResult.userId),
     buildDaySummary(authResult.userId),
     getMealHistory(authResult.userId, "week"),
   ]);
@@ -63,7 +65,10 @@ ${summary.text}
 `.trim();
 
   try {
-    const raw = await generateText(prompt, ADVICE_SYSTEM);
+    const raw = await generateText(
+      promptFor(locale, prompt),
+      promptFor(locale, ADVICE_SYSTEM)
+    );
     const parsed = parseJsonFromModel<{
       maintenanceKcal: number;
       todayKcal: number;
@@ -90,15 +95,15 @@ ${summary.text}
       weekAvgKcal,
       assessment:
         diff > 200
-          ? `本日は維持目標より約${diff}kcal多めです。`
+          ? tr("本日は維持目標より約{0}kcal多めです。", diff)
           : diff < -200
-            ? `本日は維持目標より約${Math.abs(diff)}kcal少なめです。`
-            : "本日の摂取は維持目標のおおよそ範囲内です。",
+            ? tr("本日は維持目標より約{0}kcal少なめです。", Math.abs(diff))
+            : tr("本日の摂取は維持目標のおおよそ範囲内です。"),
       tips: [
         "デスクワーク中は1時間に一度立って歩く",
         "昼食は野菜とたんぱく質を意識する",
         "間食はナッツやヨーグルトなど量を決めて",
-      ],
+      ].map((tip) => tr(tip)),
       fallback: true,
     });
   }

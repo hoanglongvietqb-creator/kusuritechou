@@ -6,6 +6,7 @@ import { generateDailyReport } from "@/lib/ai-generate-report";
 import { isGeminiConfigured } from "@/lib/gemini";
 import { db } from "@/lib/db";
 import { aiReports } from "@/lib/db/schema";
+import { getLocale } from "@/lib/i18n/server";
 
 export async function POST(req: Request) {
   const authResult = await requireUser();
@@ -44,7 +45,10 @@ export async function POST(req: Request) {
   }
 
   try {
-    const result = await generateDailyReport(summary.text);
+    const result = await generateDailyReport(
+      summary.text,
+      await getLocale(authResult.userId)
+    );
 
     const existing = await db
       .select({ id: aiReports.id })

@@ -7,6 +7,7 @@ import { buildPeriodSummary } from "@/lib/period-summary";
 import { isGeminiConfigured } from "@/lib/gemini";
 import { db } from "@/lib/db";
 import { aiPeriodReports } from "@/lib/db/schema";
+import { getLocale } from "@/lib/i18n/server";
 
 const rangeSchema = z.enum(["week", "month"]);
 
@@ -93,7 +94,10 @@ export async function POST(req: Request) {
   }
 
   try {
-    const result = await generatePeriodReport(summary.text);
+    const result = await generatePeriodReport(
+      summary.text,
+      await getLocale(authResult.userId)
+    );
 
     const existing = await db
       .select({ id: aiPeriodReports.id })

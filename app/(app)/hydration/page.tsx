@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { formatTokyo } from "@/lib/timezone";
 import type { HydrationHistoryResult } from "@/lib/hydration-stats";
+import { useTr } from "@/lib/i18n/use-tr";
 
 type HydrationData = {
   dailyGoalMl: number;
@@ -19,6 +20,7 @@ type HydrationData = {
 type Tab = "today" | "week" | "month";
 
 export default function HydrationPage() {
+  const { tr } = useTr();
   const [tab, setTab] = useState<Tab>("today");
   const [data, setData] = useState<HydrationData | null>(null);
   const [history, setHistory] = useState<HydrationHistoryResult | null>(null);
@@ -78,14 +80,14 @@ export default function HydrationPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-water-dark">水分記録</h1>
+        <h1 className="text-2xl font-bold text-water-dark">{tr("水分記録")}</h1>
         {tab === "today" && (
           <button
             type="button"
             className="text-sm text-water-dark underline"
             onClick={() => setShowGoalEdit(!showGoalEdit)}
           >
-            目標変更
+            {tr("目標変更")}
           </button>
         )}
       </div>
@@ -93,9 +95,9 @@ export default function HydrationPage() {
       <div className="flex gap-2 rounded-full bg-foil p-1">
         {(
           [
-            ["today", "今日"],
-            ["week", "週間"],
-            ["month", "月間"],
+            ["today", tr("今日")],
+            ["week", tr("週間")],
+            ["month", tr("月間")],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -116,7 +118,7 @@ export default function HydrationPage() {
       {showGoalEdit && tab === "today" && (
         <Card className="flex gap-2 items-end p-3">
           <div className="flex-1">
-            <label className="text-xs text-muted">1日の目標 (ml)</label>
+            <label className="text-xs text-muted">{tr("1日の目標 (ml)")}</label>
             <Input
               type="number"
               value={goalInput}
@@ -124,7 +126,7 @@ export default function HydrationPage() {
             />
           </div>
           <Button variant="water" size="sm" onClick={saveGoal}>
-            保存
+            {tr("保存")}
           </Button>
         </Card>
       )}
@@ -138,9 +140,9 @@ export default function HydrationPage() {
           />
           <QuickAddButtons onAdd={addWater} loading={loading} />
           <section>
-            <h2 className="font-semibold text-sm mb-2">本日の記録</h2>
+            <h2 className="font-semibold text-sm mb-2">{tr("本日の記録")}</h2>
             {!data?.logs.length ? (
-              <p className="text-sm text-muted">まだ記録がありません</p>
+              <p className="text-sm text-muted">{tr("まだ記録がありません")}</p>
             ) : (
               <ul className="space-y-2">
                 {data.logs.map((log) => (
@@ -167,11 +169,11 @@ export default function HydrationPage() {
             totalDays={history.totalDays}
           />
           <p className="text-xs text-muted mt-4 text-center">
-            記録を追加するとグラフに反映されます
+            {tr("記録を追加するとグラフに反映されます")}
           </p>
         </Card>
       ) : (
-        <p className="text-sm text-muted text-center">読み込み中...</p>
+        <p className="text-sm text-muted text-center">{tr("読み込み中...")}</p>
       )}
     </div>
   );

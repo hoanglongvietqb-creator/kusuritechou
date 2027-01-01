@@ -9,6 +9,7 @@ import {
   FACILITY_DATA_DATE,
   findNearby,
   formatDistance,
+  formatHours,
   matchesWord,
   unpackCell,
   type Facility,
@@ -16,6 +17,7 @@ import {
   type Position,
 } from "@/lib/hospitals";
 import { cn } from "@/lib/utils";
+import { useTr } from "@/lib/i18n/use-tr";
 
 const PAGE_SIZE = 20;
 const SHOWN_SPECIALITIES = 6;
@@ -68,6 +70,7 @@ const google = (query: string) =>
   `https://www.google.com/search?q=${encodeURIComponent(query)}`;
 
 function FacilityItem({ f }: { f: FoundFacility }) {
+  const { tr, locale } = useTr();
   const more = f.specialities.length - SHOWN_SPECIALITIES;
   return (
     <li className="rounded-2xl border border-border bg-surface-elevated p-4">
@@ -78,15 +81,15 @@ function FacilityItem({ f }: { f: FoundFacility }) {
         </span>
       </div>
       <p className="mt-1 text-sm">
-        {f.specialities.slice(0, SHOWN_SPECIALITIES).join("、")}
-        {more > 0 && ` ほか${more}科`}
+        {f.specialities.slice(0, SHOWN_SPECIALITIES).map((s) => tr(s)).join(locale === "ja" ? "、" : ", ")}
+        {more > 0 && tr(" ほか{0}科", more)}
       </p>
       <p className="mt-1 text-sm text-muted">{f.address}</p>
       {f.hours.length > 0 && (
         <div className="mt-2 text-sm">
-          <p className="text-muted">診療時間</p>
+          <p className="text-muted">{tr("診療時間")}</p>
           {f.hours.map((line) => (
-            <p key={line}>{line}</p>
+            <p key={line}>{formatHours(line, locale)}</p>
           ))}
         </div>
       )}
@@ -94,7 +97,7 @@ function FacilityItem({ f }: { f: FoundFacility }) {
         {f.phone ? (
           <a
             href={`tel:${f.phone.replace(/-/g, "")}`}
-            aria-label={`${f.name}に電話する`}
+            aria-label={tr("{0}に電話する", f.name)}
             className="flex min-h-11 items-center justify-center gap-2 rounded-full bg-emerald-nut-dark px-3 text-sm font-medium text-white"
           >
             <Phone className="h-4 w-4 shrink-0" aria-hidden />
@@ -102,13 +105,13 @@ function FacilityItem({ f }: { f: FoundFacility }) {
           </a>
         ) : (
           <a
-            href={google(`${f.name} ${f.address} 電話番号`)}
+            href={google(tr("{0} {1} 電話番号", f.name, f.address))}
             target="_blank"
             rel="noopener noreferrer"
             className="flex min-h-11 items-center justify-center gap-2 rounded-full border border-border px-3 text-sm font-medium"
           >
             <Phone className="h-4 w-4 shrink-0" aria-hidden />
-            番号を検索
+            {tr("番号を検索")}
           </a>
         )}
         <a
@@ -118,7 +121,7 @@ function FacilityItem({ f }: { f: FoundFacility }) {
           className="flex min-h-11 items-center justify-center gap-2 rounded-full border border-border px-3 text-sm font-medium"
         >
           <Navigation className="h-4 w-4 shrink-0" aria-hidden />
-          道順
+          {tr("道順")}
         </a>
       </div>
       {f.website && (
@@ -128,7 +131,7 @@ function FacilityItem({ f }: { f: FoundFacility }) {
           rel="noopener noreferrer"
           className="mt-2 inline-block py-1 text-sm text-water-dark underline"
         >
-          公式サイト
+          {tr("公式サイト")}
         </a>
       )}
     </li>
@@ -136,6 +139,7 @@ function FacilityItem({ f }: { f: FoundFacility }) {
 }
 
 export default function HospitalsPage() {
+  const { tr } = useTr();
   const [hospitalsOnly, setHospitalsOnly] = useState(false);
   const [word, setWord] = useState("");
   const [here, setHere] = useState<Position | null>(null);
@@ -158,11 +162,11 @@ export default function HospitalsPage() {
         position.lon < 122 ||
         position.lon > 154
       ) {
-        throw new Error("日本国内の病院だけを検索できます。");
+        throw new Error(tr("日本国内の病院だけを検索できます。"));
       }
       setHere(position);
     } catch (e) {
-      setError((e as Error).message);
+      setError(tr((e as Error).message));
     } finally {
       setLocating(false);
     }
@@ -175,7 +179,7 @@ export default function HospitalsPage() {
     findNearby(
       here,
       (f) =>
-        (!hospitalsOnly || f.kind === "hospital") && matchesWord(f, word),
+        (!hospitalsOnly || f.kind === "hospital") && matchesWord(f, word, tr),
       loadCell
     )
       .then((found) => {
@@ -188,21 +192,21 @@ export default function HospitalsPage() {
         if (!current) return;
         setResult(null);
         setError(
-          "検索できませんでした。通信状況を確認して、もう一度「現在地から探す」を押してください。"
+          tr("検索できませんでした。通信状況を確認して、もう一度「現在地から探す」を押してください。")
         );
       });
     return () => {
       current = false;
     };
-  }, [here, hospitalsOnly, word]);
+  }, [here, hospitalsOnly, word, tr]);
 
   return (
     <div className="space-y-5">
       <div>
         <Link href="/health" className="text-sm text-muted">
-          ← 健康
+          {tr("← 健康")}
         </Link>
-        <h1 className="mt-2 text-2xl font-bold">近くの病院</h1>
+        <h1 className="mt-2 text-2xl font-bold">{tr("近くの病院")}</h1>
       </div>
 
       <Link
@@ -210,7 +214,7 @@ export default function HospitalsPage() {
         className="flex min-h-12 items-center gap-2 rounded-2xl bg-alarm px-4 text-sm font-medium text-white"
       >
         <Phone className="h-4 w-4 shrink-0" aria-hidden />
-        急を要するときは119へ（緊急の電話番号）
+        {tr("急を要するときは119へ（緊急の電話番号）")}
       </Link>
 
       <div>
@@ -221,10 +225,10 @@ export default function HospitalsPage() {
           onClick={locate}
         >
           <MapPin className="h-5 w-5" aria-hidden />
-          {locating ? "現在地を確認しています..." : "現在地から探す"}
+          {locating ? tr("現在地を確認しています...") : tr("現在地から探す")}
         </Button>
         <p className="mt-2 text-xs text-muted">
-          距離はこの端末の中で計算します。正確な現在地をこのアプリのサーバーに送ったり、保存したりしません。
+          {tr("距離はこの端末の中で計算します。正確な現在地をこのアプリのサーバーに送ったり、保存したりしません。")}
         </p>
       </div>
 
@@ -241,14 +245,14 @@ export default function HospitalsPage() {
         <section className="space-y-3">
           <Input
             type="search"
-            aria-label="診療科や名前で絞り込む"
-            placeholder="診療科や名前（例：眼科）"
+            aria-label={tr("診療科や名前で絞り込む")}
+            placeholder={tr("診療科や名前（例：眼科）")}
             value={word}
             onChange={(e) => setWord(e.target.value)}
           />
           <div
             role="group"
-            aria-label="施設の種類"
+            aria-label={tr("施設の種類")}
             className="flex gap-2 rounded-full bg-foil p-1"
           >
             {[false, true].map((only) => (
@@ -262,16 +266,18 @@ export default function HospitalsPage() {
                   hospitalsOnly === only ? "bg-white shadow-sm" : "text-muted"
                 )}
               >
-                {only ? "病院のみ" : "診療所も含む"}
+                {only ? tr("病院のみ") : tr("診療所も含む")}
               </button>
             ))}
           </div>
           <p role="status" className="text-sm">
-            半径{result.radius / 1000}km以内に{result.list.length}件
+            {tr("半径{0}km以内に{1}件", result.radius / 1000, result.list.length)}
           </p>
           <p className="text-sm text-muted">
-            {FACILITY_DATA_DATE.replaceAll("-", "/")}
-            時点の情報です。休診日や受付時間は変わることがあるため、行く前に電話などで確認してください。
+            {tr(
+              "{0}時点の情報です。休診日や受付時間は変わることがあるため、行く前に電話などで確認してください。",
+              FACILITY_DATA_DATE.replaceAll("-", "/")
+            )}
           </p>
           <ul className="space-y-3">
             {result.list.slice(0, shown).map((f) => (
@@ -284,7 +290,7 @@ export default function HospitalsPage() {
               className="w-full"
               onClick={() => setShown(shown + PAGE_SIZE)}
             >
-              もっと見る
+              {tr("もっと見る")}
             </Button>
           )}
         </section>
@@ -296,18 +302,18 @@ export default function HospitalsPage() {
         rel="noopener noreferrer"
         className="flex min-h-14 items-center gap-3 rounded-2xl border border-border bg-surface-elevated px-4 text-sm font-medium"
       >
-        <span className="flex-1">厚生労働省の公式検索「ナビイ」で探す</span>
+        <span className="flex-1">{tr("厚生労働省の公式検索「ナビイ」で探す")}</span>
         <ExternalLink className="h-4 w-4 shrink-0 text-muted" aria-hidden />
       </a>
       <p className="text-xs text-muted">
-        出典：
+        {tr("出典：")}
         <a
           href={DATA_URL}
           target="_blank"
           rel="noopener noreferrer"
           className="underline"
         >
-          厚生労働省「医療情報ネット（ナビイ）オープンデータ」
+          {tr("厚生労働省「医療情報ネット（ナビイ）オープンデータ」")}
         </a>
         、
         <a
@@ -316,9 +322,9 @@ export default function HospitalsPage() {
           rel="noopener noreferrer"
           className="underline"
         >
-          関東信越厚生局「保険医療機関・保険薬局の指定一覧」
+          {tr("関東信越厚生局「保険医療機関・保険薬局の指定一覧」")}
         </a>
-        （電話番号、2026/12/01時点）を加工して作成。電話番号は関東甲信越の施設の一部だけに表示されます。位置が登録されていない施設は表示されません。
+        {tr("（電話番号、2026/12/01時点）を加工して作成。電話番号は関東甲信越の施設の一部だけに表示されます。位置が登録されていない施設は表示されません。")}
       </p>
     </div>
   );

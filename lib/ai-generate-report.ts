@@ -2,6 +2,8 @@ import "server-only";
 import { generateText, isGeminiConfigured } from "@/lib/gemini";
 import { parseAiReportJson } from "@/lib/ai-parse";
 import type { AiPeriodReportResult, AiReportResult } from "@/lib/db/schema";
+import { promptFor } from "@/lib/i18n/server";
+import type { Locale } from "@/lib/profile";
 
 const DAILY_SYSTEM = `あなたは栄養・服薬アドバイザーです。日本語で回答し、JSONのみを返してください。
 形式:
@@ -45,20 +47,26 @@ async function generateWithRetry(
 }
 
 export async function generateDailyReport(
-  dataText: string
+  dataText: string,
+  locale: Locale
 ): Promise<AiReportResult> {
   if (!isGeminiConfigured()) {
     throw new Error("GEMINI_NOT_CONFIGURED");
   }
-  return generateWithRetry(dataText, DAILY_SYSTEM, false);
+  return generateWithRetry(dataText, promptFor(locale, DAILY_SYSTEM), false);
 }
 
 export async function generatePeriodReport(
-  dataText: string
+  dataText: string,
+  locale: Locale
 ): Promise<AiPeriodReportResult> {
   if (!isGeminiConfigured()) {
     throw new Error("GEMINI_NOT_CONFIGURED");
   }
-  const result = await generateWithRetry(dataText, PERIOD_SYSTEM, true);
+  const result = await generateWithRetry(
+    dataText,
+    promptFor(locale, PERIOD_SYSTEM),
+    true
+  );
   return result as AiPeriodReportResult;
 }

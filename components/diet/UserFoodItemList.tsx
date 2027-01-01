@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useTr } from "@/lib/i18n/use-tr";
 
 export type UserFoodItem = {
   id: string;
@@ -17,6 +18,7 @@ type UserFoodItemListProps = {
 };
 
 export function UserFoodItemList({ items, onChanged }: UserFoodItemListProps) {
+  const { tr } = useTr();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [nameJa, setNameJa] = useState("");
   const [calories, setCalories] = useState("");
@@ -40,7 +42,7 @@ export function UserFoodItemList({ items, onChanged }: UserFoodItemListProps) {
   }
 
   async function remove(id: string) {
-    if (!confirm("このメニューを削除しますか？")) return;
+    if (!confirm(tr("このメニューを削除しますか？"))) return;
     await fetch(`/api/diet/items/${id}`, { method: "DELETE" });
     onChanged();
   }
@@ -49,7 +51,7 @@ export function UserFoodItemList({ items, onChanged }: UserFoodItemListProps) {
 
   return (
     <section>
-      <h2 className="font-semibold text-sm mb-2">マイメニュー</h2>
+      <h2 className="font-semibold text-sm mb-2">{tr("マイメニュー")}</h2>
       <ul className="space-y-2">
         {items.map((item) => (
           <li key={item.id} className="bg-emerald-50 rounded-xl px-3 py-2 text-sm">
@@ -63,10 +65,10 @@ export function UserFoodItemList({ items, onChanged }: UserFoodItemListProps) {
                 />
                 <div className="flex gap-2">
                   <Button size="sm" variant="emerald" onClick={() => saveEdit(item.id)}>
-                    保存
+                    {tr("保存")}
                   </Button>
                   <Button size="sm" variant="outline" onClick={() => setEditingId(null)}>
-                    取消
+                    {tr("取消")}
                   </Button>
                 </div>
               </div>
@@ -75,17 +77,17 @@ export function UserFoodItemList({ items, onChanged }: UserFoodItemListProps) {
                 <span>
                   {item.nameJa}{" "}
                   <span className="text-muted">
-                    ({item.kind === "drink" ? "飲み物" : "食べ物"})
+                    ({item.kind === "drink" ? tr("飲み物") : tr("食べ物")})
                   </span>
                   <br />
                   <span className="text-emerald-nut-dark">{item.calories} kcal</span>
                 </span>
                 <div className="flex gap-1 shrink-0">
                   <Button size="sm" variant="outline" onClick={() => startEdit(item)}>
-                    編集
+                    {tr("編集")}
                   </Button>
                   <Button size="sm" variant="outline" onClick={() => remove(item.id)}>
-                    削除
+                    {tr("削除")}
                   </Button>
                 </div>
               </div>

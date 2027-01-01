@@ -22,6 +22,7 @@ import {
 import { getOrCreateNotificationPreferences } from "@/lib/notification-prefs";
 import { isPushConfigured, sendPushToUser } from "@/lib/push";
 import { formatTokyo } from "@/lib/timezone";
+import { getTr } from "@/lib/i18n/server";
 
 type Med = typeof medications.$inferSelect;
 
@@ -142,9 +143,11 @@ export async function processStockReminders(now = new Date()) {
         .limit(1);
       if (sub) {
         await send("push", async () => {
+          const { tr, locale } = await getTr(med.userId);
+          const text = runOutMessage(status.runOut!, today, locale);
           const { sent } = await sendPushToUser(med.userId, {
-            title: "お薬が残り少なくなっています",
-            body: `${med.name} — ${message}`,
+            title: tr("お薬が残り少なくなっています"),
+            body: `${med.name} — ${text}`,
             url: "/medications",
             tag: `stock:${med.id}`,
           });

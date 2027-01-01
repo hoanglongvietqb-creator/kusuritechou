@@ -1,3 +1,6 @@
+"use client";
+
+import { useTr } from "@/lib/i18n/use-tr";
 import { cn } from "@/lib/utils";
 
 export type SheetDose = {
@@ -81,6 +84,7 @@ function Pocket({ status }: { status: string }) {
 
 /** Today's doses drawn as a blister sheet: one pocket each, emptied as taken. */
 export function BlisterSheet({ doses }: { doses: SheetDose[] }) {
+  const { tr } = useTr();
   return (
     <ul className="grid grid-cols-5 gap-x-2 gap-y-3">
       {doses.map((dose, i) => (
@@ -97,7 +101,7 @@ export function BlisterSheet({ doses }: { doses: SheetDose[] }) {
             {dose.time}
           </span>
           <span className="sr-only">
-            {dose.title} {STATUS_LABEL[dose.status]}
+            {dose.title} {tr(STATUS_LABEL[dose.status])}
           </span>
         </li>
       ))}

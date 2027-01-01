@@ -14,6 +14,7 @@ import {
   normalizeScheduleTimes,
   startOfYesterdayTokyo,
 } from "@/lib/med-slots";
+import { getLocale } from "@/lib/i18n/server";
 
 export async function GET() {
   const authResult = await requireUser();
@@ -48,6 +49,7 @@ export async function GET() {
   ]);
 
   const today = formatTokyo(now, "yyyy-MM-dd");
+  const locale = await getLocale(authResult.userId);
   return NextResponse.json(
     list.map((med) => {
       const { times, invalid } = normalizeScheduleTimes(med.scheduleTimes);
@@ -65,7 +67,7 @@ export async function GET() {
         stock: stock && {
           remaining: stock.remaining,
           low: stock.low,
-          message: stock.runOut && runOutMessage(stock.runOut, today),
+          message: stock.runOut && runOutMessage(stock.runOut, today, locale),
         },
         scheduleTimes: times,
         hasInvalidTimes: invalid.length > 0 || times.length === 0,

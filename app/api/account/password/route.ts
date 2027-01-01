@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/api-auth";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
+import { getTr } from "@/lib/i18n/server";
 import { allowPasswordCheck } from "@/lib/login-limit";
 import { MIN_PASSWORD_LENGTH, newPasswordSchema } from "@/lib/passwords";
 
@@ -22,8 +23,9 @@ export async function POST(req: Request) {
 
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
+    const { tr } = await getTr(authResult.userId);
     return fail(
-      `新しいパスワードは${MIN_PASSWORD_LENGTH}文字以上で入力してください`,
+      tr("新しいパスワードは{0}文字以上で入力してください", MIN_PASSWORD_LENGTH),
       400
     );
   }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser } from "@/lib/api-auth";
 import { isPushConfigured, sendPushToUser } from "@/lib/push";
+import { getTr } from "@/lib/i18n/server";
 
 const schema = z.object({ endpoint: z.url() });
 
@@ -24,11 +25,12 @@ export async function POST(req: Request) {
     );
   }
 
+  const { tr } = await getTr(authResult.userId);
   const { sent } = await sendPushToUser(
     authResult.userId,
     {
-      title: "テスト通知",
-      body: "このように服薬の時間をお知らせします。",
+      title: tr("テスト通知"),
+      body: tr("このように服薬の時間をお知らせします。"),
       url: "/medications",
       tag: "test",
     },

@@ -2,6 +2,7 @@
 
 import type { HydrationDayStat } from "@/lib/hydration-stats";
 import { formatTokyo } from "@/lib/timezone";
+import { useTr } from "@/lib/i18n/use-tr";
 
 type HydrationHistoryChartProps = {
   days: HydrationDayStat[];
@@ -16,19 +17,20 @@ export function HydrationHistoryChart({
   daysMetGoal,
   totalDays,
 }: HydrationHistoryChartProps) {
+  const { tr } = useTr();
   const maxMl = Math.max(...days.map((d) => d.totalMl), 1);
 
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 text-sm">
         <div className="bg-sky-50 rounded-xl p-3 text-center">
-          <p className="text-muted">平均</p>
+          <p className="text-muted">{tr("平均")}</p>
           <p className="font-bold text-sky-800">{averageMl} ml</p>
         </div>
         <div className="bg-sky-50 rounded-xl p-3 text-center">
-          <p className="text-muted">目標達成</p>
+          <p className="text-muted">{tr("目標達成")}</p>
           <p className="font-bold text-sky-800">
-            {daysMetGoal}/{totalDays} 日
+            {tr("{0}/{1} 日", daysMetGoal, totalDays)}
           </p>
         </div>
       </div>

@@ -72,8 +72,8 @@ self.addEventListener("push", (event) => {
       // Not every platform shows buttons (tapping the notification always works).
       actions: data.dose
         ? [
-            { action: "taken", title: "服用済み" },
-            { action: "snooze", title: "10分後に再通知" },
+            { action: "taken", title: data.labels?.taken || "服用済み" },
+            { action: "snooze", title: data.labels?.snooze || "10分後に再通知" },
           ]
         : [],
       data: { url: data.url || "/", dose: data.dose, title: data.title },

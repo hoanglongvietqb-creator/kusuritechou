@@ -7,6 +7,7 @@ import { medications, medLogs } from "@/lib/db/schema";
 import { getDoseHistory, monthDates, summarize } from "@/lib/med-history";
 import { addDays, describeSchedule } from "@/lib/med-schedule";
 import { normalizeScheduleTimes } from "@/lib/med-slots";
+import { getLocale } from "@/lib/i18n/server";
 
 const monthSchema = z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/);
 
@@ -48,6 +49,7 @@ export async function GET(req: Request) {
       ),
   ]);
 
+  const locale = await getLocale(authResult.userId);
   const now = new Date();
   const results = meds
     .map((med) => ({ med, doses: getDoseHistory(med, dates, logs, now) }))
@@ -60,7 +62,7 @@ export async function GET(req: Request) {
       name: med.name,
       dosage: med.dosage,
       times: normalizeScheduleTimes(med.scheduleTimes).times,
-      schedule: describeSchedule(med),
+      schedule: describeSchedule(med, locale),
       summary: summarize(doses),
     })),
     summary: summarize(results.flatMap((r) => r.doses)),

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useTr } from "@/lib/i18n/use-tr";
 
 const PRESETS = [150, 250, 400] as const;
 
@@ -12,6 +13,7 @@ type QuickAddButtonsProps = {
 };
 
 export function QuickAddButtons({ onAdd, loading }: QuickAddButtonsProps) {
+  const { tr } = useTr();
   const [customOpen, setCustomOpen] = useState(false);
   const [customMl, setCustomMl] = useState("");
 
@@ -44,7 +46,7 @@ export function QuickAddButtons({ onAdd, loading }: QuickAddButtonsProps) {
           disabled={loading}
           onClick={() => setCustomOpen(!customOpen)}
         >
-          自由
+          {tr("自由")}
         </Button>
       </div>
       {customOpen && (
@@ -57,7 +59,7 @@ export function QuickAddButtons({ onAdd, loading }: QuickAddButtonsProps) {
             min={1}
           />
           <Button variant="water" onClick={handleCustom} disabled={loading}>
-            追加
+            {tr("追加")}
           </Button>
         </div>
       )}

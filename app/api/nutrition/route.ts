@@ -5,6 +5,7 @@ import { buildDaySummary } from "@/lib/day-summary";
 import { generateText, isGeminiConfigured } from "@/lib/gemini";
 import { db } from "@/lib/db";
 import { nutritionArticles } from "@/lib/db/schema";
+import { getLocale, promptFor } from "@/lib/i18n/server";
 
 export async function GET() {
   const articles = await db
@@ -36,7 +37,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "質問を入力してください" }, { status: 400 });
   }
 
-  const [summary, articles] = await Promise.all([
+  const [locale, summary, articles] = await Promise.all([
+    getLocale(authResult.userId),
     buildDaySummary(authResult.userId),
     db.select().from(nutritionArticles).limit(5),
   ]);
@@ -49,8 +51,11 @@ export async function POST(req: Request) {
 
   try {
     const answer = await generateText(
-      prompt,
-      "あなたは親切な栄養アドバイザーです。一般的な参考情報として日本語で答えてください。"
+      promptFor(locale, prompt),
+      promptFor(
+        locale,
+        "あなたは親切な栄養アドバイザーです。一般的な参考情報として日本語で答えてください。"
+      )
     );
     return NextResponse.json({ answer });
   } catch (e) {
