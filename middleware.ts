@@ -13,7 +13,9 @@ export default auth((req) => {
   // Emergency numbers must open without signing in.
   const isEmergency = req.nextUrl.pathname === "/emergency";
 
-  if (isApiAuth || isCron || isEmergency) return NextResponse.next();
+  const isHealth = req.nextUrl.pathname === "/api/health";
+
+  if (isApiAuth || isCron || isEmergency || isHealth) return NextResponse.next();
 
   if (!isLoggedIn && !isAuthPage) {
     const url = req.nextUrl.clone();
