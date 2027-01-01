@@ -1,3 +1,4 @@
+import { isScheduledOn, type DaySchedule } from "@/lib/med-schedule";
 import { formatTokyo } from "@/lib/timezone";
 
 const MINUTE = 60_000;
@@ -65,13 +66,14 @@ export function startOfYesterdayTokyo(now: Date): Date {
  * `logs` must include everything taken since startOfYesterdayTokyo(now).
  */
 export function getDoseOccurrences(
-  med: { id: string; scheduleTimes: string[] },
+  med: { id: string; scheduleTimes: string[] } & DaySchedule,
   logs: DoseLog[],
   now: Date
 ): DoseOccurrence[] {
   const { times } = normalizeScheduleTimes(med.scheduleTimes);
   const doses: DoseOccurrence[] = [-DAY, 0, DAY].flatMap((offset) => {
     const date = formatTokyo(new Date(now.getTime() + offset), "yyyy-MM-dd");
+    if (!isScheduledOn(med, date)) return [];
     return times.map((time) => ({
       date,
       time,

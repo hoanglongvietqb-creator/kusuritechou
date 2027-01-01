@@ -77,6 +77,11 @@ export const medications = pgTable("medications", {
     .notNull()
     .default("any"),
   contraindications: text("contraindications"),
+  // Days it is taken, see lib/med-schedule.ts. All null = every day.
+  startDate: date("start_date", { mode: "string" }),
+  endDate: date("end_date", { mode: "string" }),
+  weekdays: jsonb("weekdays").$type<number[]>(),
+  intervalDays: integer("interval_days"),
   createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
 });
 

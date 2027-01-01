@@ -136,7 +136,7 @@ export async function GET() {
 
   return NextResponse.json({
     date: dateStr,
-    summary: { totalWater, goalMl, totalCalories, medCount: meds.length },
+    summary: { totalWater, goalMl, totalCalories, medCount: meds.filter((m) => !m.endDate || m.endDate >= dateStr).length },
     timeline: byPeriod,
     recentWater: waterLogs.slice(-3).reverse(),
   });

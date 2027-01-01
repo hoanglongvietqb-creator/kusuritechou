@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { requireUser } from "@/lib/api-auth";
 import { db } from "@/lib/db";
 import { medications } from "@/lib/db/schema";
-import { medSchema } from "@/lib/med-schema";
+import { medErrorMessage, medSchema } from "@/lib/med-schema";
 
 export async function PUT(
   req: Request,
@@ -16,7 +16,10 @@ export async function PUT(
   const body = await req.json();
   const parsed = medSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "入力が無効です" }, { status: 400 });
+    return NextResponse.json(
+      { error: medErrorMessage(parsed.error) },
+      { status: 400 }
+    );
   }
 
   const [updated] = await db

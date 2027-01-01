@@ -3,7 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { MedCard, type Dose, type Medication } from "@/components/medications/MedCard";
-import { MedicationForm } from "@/components/medications/MedicationForm";
+import {
+  MedicationForm,
+  type MedicationInput,
+} from "@/components/medications/MedicationForm";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { PushSetup } from "@/components/PushSetup";
@@ -86,13 +89,7 @@ export default function MedicationsPage() {
     await load();
   }
 
-  async function saveMed(body: {
-    name: string;
-    dosage: string;
-    scheduleTimes: string[];
-    foodTiming: "before_meal" | "after_meal" | "empty_stomach" | "any";
-    contraindications?: string;
-  }) {
+  async function saveMed(body: MedicationInput) {
     const url = editing ? `/api/medications/${editing.id}` : "/api/medications";
     const method = editing ? "PUT" : "POST";
     const res = await fetch(url, {
@@ -114,6 +111,22 @@ export default function MedicationsPage() {
     await fetch(`/api/medications/${id}`, { method: "DELETE" });
     load();
   }
+
+  const ended = meds.filter((m) => m.ended);
+  const renderMed = (med: Medication) => (
+    <MedCard
+      key={med.id}
+      med={med}
+      onCheckIn={checkIn}
+      onUndo={undo}
+      onEdit={(m) => {
+        setEditing(m);
+        setShowForm(false);
+        window.scrollTo({ top: 0 });
+      }}
+      onDelete={deleteMed}
+    />
+  );
 
   return (
     <div className="space-y-6">
@@ -165,19 +178,15 @@ export default function MedicationsPage() {
         )
       ) : (
         <div className="space-y-4">
-          {meds.map((med) => (
-            <MedCard
-              key={med.id}
-              med={med}
-              onCheckIn={checkIn}
-              onUndo={undo}
-              onEdit={(m) => {
-                setEditing(m);
-                setShowForm(false);
-              }}
-              onDelete={deleteMed}
-            />
-          ))}
+          {meds.filter((m) => !m.ended).map(renderMed)}
+          {ended.length > 0 && (
+            <details className="space-y-4">
+              <summary className="cursor-pointer py-2 text-sm text-muted">
+                服用が終わった薬（{ended.length}）
+              </summary>
+              {ended.map(renderMed)}
+            </details>
+          )}
         </div>
       )}
     </div>

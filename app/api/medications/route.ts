@@ -3,7 +3,9 @@ import { and, asc, eq, gte } from "drizzle-orm";
 import { requireUser } from "@/lib/api-auth";
 import { db } from "@/lib/db";
 import { medications, medLogs } from "@/lib/db/schema";
-import { medSchema } from "@/lib/med-schema";
+import { medErrorMessage, medSchema } from "@/lib/med-schema";
+import { addDays, nextScheduledDate } from "@/lib/med-schedule";
+import { formatTokyo } from "@/lib/timezone";
 import {
   getDoseOccurrences,
   getVisibleDoses,
@@ -33,18 +35,23 @@ export async function GET() {
       ),
   ]);
 
+  const today = formatTokyo(now, "yyyy-MM-dd");
   return NextResponse.json(
     list.map((med) => {
       const { times, invalid } = normalizeScheduleTimes(med.scheduleTimes);
+      const doses = getVisibleDoses(
+        getDoseOccurrences(med, logs, now),
+        med.createdAt,
+        now
+      );
       return {
         ...med,
         scheduleTimes: times,
         hasInvalidTimes: invalid.length > 0 || times.length === 0,
-        doses: getVisibleDoses(
-          getDoseOccurrences(med, logs, now),
-          med.createdAt,
-          now
-        ),
+        doses,
+        nextDate: nextScheduledDate(med, addDays(today, 1)),
+        // Kept in the main list while last night's dose can still be logged.
+        ended: !!med.endDate && med.endDate < today && doses.length === 0,
       };
     })
   );
@@ -57,7 +64,10 @@ export async function POST(req: Request) {
   const body = await req.json();
   const parsed = medSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "入力が無効です" }, { status: 400 });
+    return NextResponse.json(
+      { error: medErrorMessage(parsed.error) },
+      { status: 400 }
+    );
   }
 
   const [created] = await db

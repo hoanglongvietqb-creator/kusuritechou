@@ -15,6 +15,10 @@ const jst = (time: string, date = D) => new Date(`${date}T${time}:00+09:00`);
 const med = (...scheduleTimes: string[]) => ({
   id: "m",
   scheduleTimes,
+  startDate: null,
+  endDate: null,
+  weekdays: null,
+  intervalDays: null,
   createdAt: jst("00:00", "2026-12-01"),
 });
 const log = (takenAt: Date, slotTime: string | null = null, slotDate = D): DoseLog => ({

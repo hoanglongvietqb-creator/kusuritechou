@@ -4,6 +4,11 @@ import { useState } from "react";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { FOOD_TIMING_LABEL } from "@/lib/constants";
+import {
+  describeSchedule,
+  formatDateJa,
+  type DaySchedule,
+} from "@/lib/med-schedule";
 import { formatTokyo } from "@/lib/timezone";
 import type { FoodTiming } from "@/lib/db/schema";
 import { AlertTriangle, Check } from "lucide-react";
@@ -16,13 +21,16 @@ export type Dose = {
   logId: string | null;
 };
 
-export type Medication = {
+export type Medication = DaySchedule & {
   id: string;
   name: string;
   dosage: string;
   scheduleTimes: string[];
   hasInvalidTimes: boolean;
   doses: Dose[];
+  /** Next day after today it is taken; null when there is none. */
+  nextDate: string | null;
+  ended: boolean;
   foodTiming: FoodTiming;
   contraindications: string | null;
 };
@@ -70,6 +78,7 @@ export function MedCard({
       <p className="text-sm text-muted mt-1">
         {med.dosage} · {FOOD_TIMING_LABEL[med.foodTiming]}
       </p>
+      <p className="text-sm text-muted">{describeSchedule(med)}</p>
       {med.contraindications && (
         <p className="text-xs text-amber-700 mt-2 flex gap-1">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
@@ -79,6 +88,15 @@ export function MedCard({
       {med.hasInvalidTimes && (
         <p className="text-xs text-amber-700 mt-2 bg-amber-50 p-2 rounded-lg">
           読み取れない服用時間があり、通知されません。「編集」から時間を設定し直してください。
+        </p>
+      )}
+      {med.doses.length === 0 && !med.hasInvalidTimes && (
+        <p className="text-sm mt-3">
+          {med.ended
+            ? "服用期間が終わりました"
+            : `今日は飲む日ではありません${
+                med.nextDate ? `（次回 ${formatDateJa(med.nextDate)}）` : ""
+              }`}
         </p>
       )}
       <ul className="mt-3 divide-y divide-border">

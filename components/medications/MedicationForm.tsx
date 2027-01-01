@@ -5,17 +5,28 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FOOD_TIMING_OPTIONS } from "@/lib/constants";
 import type { FoodTiming } from "@/lib/db/schema";
+import {
+  MAX_INTERVAL_DAYS,
+  WEEKDAYS,
+  type DaySchedule,
+} from "@/lib/med-schedule";
+import { formatTokyo } from "@/lib/timezone";
+import { cn } from "@/lib/utils";
 import type { Medication } from "./MedCard";
+
+export type MedicationInput = DaySchedule & {
+  name: string;
+  dosage: string;
+  scheduleTimes: string[];
+  foodTiming: FoodTiming;
+  contraindications?: string;
+};
+
+type Repeat = "daily" | "weekly" | "interval";
 
 type MedicationFormProps = {
   initial?: Medication;
-  onSubmit: (data: {
-    name: string;
-    dosage: string;
-    scheduleTimes: string[];
-    foodTiming: FoodTiming;
-    contraindications?: string;
-  }) => Promise<void>;
+  onSubmit: (data: MedicationInput) => Promise<void>;
   onCancel: () => void;
 };
 
@@ -25,6 +36,17 @@ export function MedicationForm({ initial, onSubmit, onCancel }: MedicationFormPr
   const [times, setTimes] = useState<string[]>(
     initial ? initial.scheduleTimes : ["08:00", "20:00"]
   );
+  const [repeat, setRepeat] = useState<Repeat>(
+    initial?.weekdays ? "weekly" : initial?.intervalDays ? "interval" : "daily"
+  );
+  const [weekdays, setWeekdays] = useState<number[]>(initial?.weekdays ?? []);
+  const [intervalDays, setIntervalDays] = useState(
+    String(initial?.intervalDays ?? 2)
+  );
+  const [startDate, setStartDate] = useState(
+    initial ? (initial.startDate ?? "") : formatTokyo(new Date(), "yyyy-MM-dd")
+  );
+  const [endDate, setEndDate] = useState(initial?.endDate ?? "");
   const [error, setError] = useState<string | null>(null);
   const [foodTiming, setFoodTiming] = useState<FoodTiming>(
     initial?.foodTiming ?? "any"
@@ -40,6 +62,10 @@ export function MedicationForm({ initial, onSubmit, onCancel }: MedicationFormPr
       setError("服用時間を1つ以上設定してください");
       return;
     }
+    if (repeat === "weekly" && weekdays.length === 0) {
+      setError("飲む曜日を1つ以上選んでください");
+      return;
+    }
     setLoading(true);
     try {
       await onSubmit({
@@ -48,6 +74,10 @@ export function MedicationForm({ initial, onSubmit, onCancel }: MedicationFormPr
         scheduleTimes,
         foodTiming,
         contraindications: contra || undefined,
+        startDate: startDate || null,
+        endDate: endDate || null,
+        weekdays: repeat === "weekly" ? weekdays : null,
+        intervalDays: repeat === "interval" ? Number(intervalDays) : null,
       });
     } catch (e) {
       setError(e instanceof Error ? e.message : "保存に失敗しました");
@@ -88,6 +118,7 @@ export function MedicationForm({ initial, onSubmit, onCancel }: MedicationFormPr
               <Button
                 type="button"
                 variant="ghost"
+                className="shrink-0"
                 aria-label={`服用時間 ${i + 1} を削除`}
                 onClick={() => setTimes(times.filter((_, j) => j !== i))}
               >
@@ -106,6 +137,92 @@ export function MedicationForm({ initial, onSubmit, onCancel }: MedicationFormPr
           </Button>
         </div>
       </fieldset>
+      <div className="space-y-2">
+        <label htmlFor="med-repeat" className="text-sm font-medium">
+          飲む日
+        </label>
+        <select
+          id="med-repeat"
+          className="flex h-11 w-full rounded-xl border border-border bg-surface-elevated px-3"
+          value={repeat}
+          onChange={(e) => setRepeat(e.target.value as Repeat)}
+        >
+          <option value="daily">毎日</option>
+          <option value="weekly">曜日を選ぶ</option>
+          <option value="interval">◯日ごと</option>
+        </select>
+        {repeat === "weekly" && (
+          <div role="group" aria-label="飲む曜日" className="grid grid-cols-7 gap-1">
+            {WEEKDAYS.map(({ value, label }) => {
+              const selected = weekdays.includes(value);
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={selected}
+                  className={cn(
+                    "h-11 rounded-xl border text-sm font-medium",
+                    selected
+                      ? "border-rose-med-dark bg-rose-med-dark text-white"
+                      : "border-border bg-surface-elevated"
+                  )}
+                  onClick={() =>
+                    setWeekdays(
+                      selected
+                        ? weekdays.filter((d) => d !== value)
+                        : [...weekdays, value]
+                    )
+                  }
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {repeat === "interval" && (
+          <div className="flex items-center gap-2 text-sm">
+            <Input
+              type="number"
+              inputMode="numeric"
+              min={2}
+              max={MAX_INTERVAL_DAYS}
+              required
+              className="w-20"
+              aria-label="何日ごと"
+              value={intervalDays}
+              onChange={(e) => setIntervalDays(e.target.value)}
+            />
+            <span>日ごと（2 = 1日おき、開始日から数えます）</span>
+          </div>
+        )}
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <div className="min-w-0">
+          <label htmlFor="med-start" className="text-sm font-medium">
+            開始日
+          </label>
+          <Input
+            id="med-start"
+            type="date"
+            value={startDate}
+            required={repeat === "interval"}
+            onChange={(e) => setStartDate(e.target.value)}
+          />
+        </div>
+        <div className="min-w-0">
+          <label htmlFor="med-end" className="text-sm font-medium">
+            終了日（任意）
+          </label>
+          <Input
+            id="med-end"
+            type="date"
+            value={endDate}
+            min={startDate || undefined}
+            onChange={(e) => setEndDate(e.target.value)}
+          />
+        </div>
+      </div>
       <div>
         <label className="text-sm font-medium">食事との関係</label>
         <select

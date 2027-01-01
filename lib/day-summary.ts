@@ -7,6 +7,7 @@ import {
   mealLogs,
   hydrationSettings,
 } from "@/lib/db/schema";
+import { describeSchedule, isScheduledOn } from "@/lib/med-schedule";
 import { todayDateStringTokyo, formatTokyo } from "@/lib/timezone";
 
 function getTodayBounds() {
@@ -74,14 +75,18 @@ export async function buildDaySummary(userId: string) {
 
 【服薬】
 ${meds
+  .filter(
+    (m) =>
+      isScheduledOn(m, dateStr) || logs.some((l) => l.medicationId === m.id)
+  )
   .map((m) => {
     const taken = logs
       .filter((l) => l.medicationId === m.id)
       .map((l) => formatTokyo(l.takenAt, "HH:mm"))
       .join(", ");
-    return `- ${m.name} (${m.dosage}) 予定: ${(m.scheduleTimes as string[]).join(", ")} / 食事: ${FOOD_TIMING_LABELS[m.foodTiming] ?? m.foodTiming}${m.contraindications ? ` / 注意: ${m.contraindications}` : ""} / 本日服用: ${taken || "未記録"}`;
+    return `- ${m.name} (${m.dosage}) 飲む日: ${describeSchedule(m)} / 予定: ${(m.scheduleTimes as string[]).join(", ")} / 食事: ${FOOD_TIMING_LABELS[m.foodTiming] ?? m.foodTiming}${m.contraindications ? ` / 注意: ${m.contraindications}` : ""} / 本日服用: ${taken || "未記録"}`;
   })
-  .join("\n") || "登録なし"}
+  .join("\n") || "本日の予定なし"}
 
 【水分】
 目標: ${goalMl}ml / 摂取: ${totalWater}ml

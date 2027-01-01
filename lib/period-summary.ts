@@ -6,7 +6,9 @@ import {
   mealLogs,
   hydrationSettings,
 } from "@/lib/db/schema";
-import { todayDateStringTokyo } from "@/lib/timezone";
+import { addDays, isScheduledOn } from "@/lib/med-schedule";
+import { normalizeScheduleTimes } from "@/lib/med-slots";
+import { formatTokyo, todayDateStringTokyo } from "@/lib/timezone";
 import { getHydrationHistory } from "@/lib/hydration-stats";
 
 function dateBoundsTokyo(dateStr: string) {
@@ -15,19 +17,13 @@ function dateBoundsTokyo(dateStr: string) {
   return { start, end };
 }
 
-function addDaysToDateStr(dateStr: string, delta: number): string {
-  const [y, m, d] = dateStr.split("-").map(Number);
-  const utc = new Date(Date.UTC(y, m - 1, d + delta));
-  return utc.toISOString().slice(0, 10);
-}
-
 export async function buildPeriodSummary(
   userId: string,
   range: "week" | "month"
 ) {
   const dayCount = range === "week" ? 7 : 30;
   const periodEndDate = todayDateStringTokyo();
-  const periodStartDate = addDaysToDateStr(periodEndDate, -(dayCount - 1));
+  const periodStartDate = addDays(periodEndDate, -(dayCount - 1));
   const { start: rangeStart } = dateBoundsTokyo(periodStartDate);
   const { end: rangeEnd } = dateBoundsTokyo(periodEndDate);
 
@@ -87,10 +83,14 @@ export async function buildPeriodSummary(
         )
       : 0;
 
-  const expectedDoses = medList.reduce(
-    (s, m) => s + (m.scheduleTimes as string[]).length * dayCount,
-    0
+  const dates = Array.from({ length: dayCount }, (_, i) =>
+    addDays(periodStartDate, i)
   );
+  const expectedDoses = medList.reduce((sum, m) => {
+    const registered = formatTokyo(m.createdAt, "yyyy-MM-dd");
+    const days = dates.filter((d) => d >= registered && isScheduledOn(m, d));
+    return sum + days.length * normalizeScheduleTimes(m.scheduleTimes).times.length;
+  }, 0);
   const takenCount = medTaken.length;
 
   const periodLabel = range === "week" ? "過去7日間" : "過去30日間";
