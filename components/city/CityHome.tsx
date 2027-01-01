@@ -7,7 +7,7 @@ import { Sources } from "@/components/guide/Sources";
 import { CITY_GUIDES } from "@/lib/city/cities";
 import type { CityGuide } from "@/lib/city/types";
 import { useLocale } from "@/lib/i18n/LocaleProvider";
-import { PREFECTURE_LABEL, webSearchUrl, type Prefecture } from "@/lib/profile";
+import { officeSearchUrl, PREFECTURE_LABEL, type Prefecture } from "@/lib/profile";
 
 type Props = {
   guide: CityGuide | null;
@@ -18,7 +18,6 @@ type Props = {
 
 export function CityHome({ guide, typed, prefecture }: Props) {
   const { t, locale } = useLocale();
-  const place = `${prefecture ? PREFECTURE_LABEL[prefecture].ja : ""} ${typed ?? ""}`.trim();
   return (
     <div className="space-y-6">
       <Link href="/life" className="text-sm text-muted">
@@ -35,7 +34,7 @@ export function CityHome({ guide, typed, prefecture }: Props) {
               list={[
                 {
                   name: { vi: t.city.search, ja: t.city.search },
-                  url: webSearchUrl(`${place} 役所 外国人相談 窓口`),
+                  url: officeSearchUrl({ prefecture, city: typed }),
                 },
               ]}
             />

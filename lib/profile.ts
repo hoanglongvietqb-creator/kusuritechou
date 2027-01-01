@@ -221,6 +221,12 @@ export function garbageSearchUrl(p: Pick<Profile, "prefecture" | "city">): strin
   return webSearchUrl(`${prefecture} ${p.city ?? ""} ごみ 収集日 カレンダー`.trim());
 }
 
+/** Where the city helps foreigners; in Japanese, which finds more. */
+export function officeSearchUrl(p: Pick<Profile, "prefecture" | "city">): string {
+  const prefecture = p.prefecture ? PREFECTURE_LABEL[p.prefecture].ja : "";
+  return webSearchUrl(`${prefecture} ${p.city ?? ""} 役所 外国人相談 窓口`.trim());
+}
+
 /** Minutes from now ("HH:mm") until leaving; null once it has passed. */
 export function minutesUntil(now: string, target: string): number | null {
   const toMinutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
