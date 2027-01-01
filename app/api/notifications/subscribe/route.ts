@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { requireUser } from "@/lib/api-auth";
 import { db } from "@/lib/db";
@@ -72,7 +72,12 @@ export async function DELETE(req: Request) {
   if (endpoint) {
     await db
       .delete(pushSubscriptions)
-      .where(eq(pushSubscriptions.endpoint, endpoint));
+      .where(
+        and(
+          eq(pushSubscriptions.endpoint, endpoint),
+          eq(pushSubscriptions.userId, authResult.userId)
+        )
+      );
   } else {
     await db
       .delete(pushSubscriptions)

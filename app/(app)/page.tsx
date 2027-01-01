@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Droplets, Pill, UtensilsCrossed, Sparkles } from "lucide-react";
+import { Droplets, Pill, Settings, UtensilsCrossed, Sparkles } from "lucide-react";
 
 type TimelinePeriod = {
   period: string;
@@ -49,9 +49,18 @@ export default function HomePage() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold">今日</h1>
-        <p className="text-sm text-muted">{data?.date}</p>
+      <header className="flex items-start justify-between">
+        <div>
+          <h1 className="text-2xl font-bold">今日</h1>
+          <p className="text-sm text-muted">{data?.date}</p>
+        </div>
+        <Link
+          href="/settings"
+          aria-label="設定"
+          className="flex h-11 w-11 items-center justify-center rounded-xl text-muted hover:bg-stone-100"
+        >
+          <Settings className="h-5 w-5" aria-hidden />
+        </Link>
       </header>
 
       <div className="grid grid-cols-3 gap-2">
