@@ -114,7 +114,7 @@ export default function HomePage() {
                       className={`p-3 flex gap-3 items-center ${
                         item.status === "overdue"
                           ? "border-amber-400 bg-amber-50/50"
-                          : item.status === "done"
+                          : item.status === "done" || item.status === "skipped"
                             ? "opacity-70"
                             : ""
                       }`}
@@ -141,6 +141,8 @@ export default function HomePage() {
                           ? "完了"
                           : item.status === "overdue"
                             ? "遅延"
+                            : item.status === "skipped"
+                            ? "飲まない"
                             : "予定"}
                       </span>
                     </Card>

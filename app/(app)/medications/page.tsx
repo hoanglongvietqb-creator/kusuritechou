@@ -79,8 +79,46 @@ export default function MedicationsPage() {
     closeDoseNotification(doseTag(med.id, dose.date, dose.time)).catch(() => {});
   }
 
+  async function skip(med: Medication, dose: Dose) {
+    if (
+      !confirm(
+        `${dose.time}の${med.name}を「飲まない」と記録しますか？\nこの回の通知は止まります。`
+      )
+    ) {
+      return;
+    }
+    await postDose(med, dose, "log", { status: "skipped" });
+  }
+
+  async function snooze(med: Medication, dose: Dose, minutes: number) {
+    await postDose(med, dose, "snooze", { minutes });
+  }
+
+  async function postDose(
+    med: Medication,
+    dose: Dose,
+    path: "log" | "snooze",
+    extra: object
+  ) {
+    const res = await fetch(`/api/medications/${med.id}/${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        slotDate: dose.date,
+        slotTime: dose.time,
+        ...extra,
+      }),
+    });
+    const data = await res.json().catch(() => null);
+    await load();
+    if (!res.ok) {
+      throw new Error(data?.message ?? data?.error ?? "失敗しました");
+    }
+    closeDoseNotification(doseTag(med.id, dose.date, dose.time)).catch(() => {});
+  }
+
   async function undo(med: Medication, dose: Dose) {
-    if (!confirm(`${dose.time}の服用記録を取り消しますか？`)) return;
+    if (!confirm(`${dose.time}の記録を取り消しますか？`)) return;
     const res = await fetch(
       `/api/medications/${med.id}/log?logId=${dose.logId}`,
       { method: "DELETE" }
@@ -118,6 +156,8 @@ export default function MedicationsPage() {
       key={med.id}
       med={med}
       onCheckIn={checkIn}
+      onSkip={skip}
+      onSnooze={snooze}
       onUndo={undo}
       onEdit={(m) => {
         setEditing(m);

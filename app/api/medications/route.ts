@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { and, asc, eq, gte } from "drizzle-orm";
 import { requireUser } from "@/lib/api-auth";
 import { db } from "@/lib/db";
-import { medications, medLogs } from "@/lib/db/schema";
+import { doseSnoozes, medications, medLogs } from "@/lib/db/schema";
 import { medErrorMessage, medSchema } from "@/lib/med-schema";
 import { addDays, nextScheduledDate } from "@/lib/med-schedule";
 import { formatTokyo } from "@/lib/timezone";
@@ -18,7 +18,7 @@ export async function GET() {
   if ("error" in authResult) return authResult.error;
 
   const now = new Date();
-  const [list, logs] = await Promise.all([
+  const [list, logs, snoozes] = await Promise.all([
     db
       .select()
       .from(medications)
@@ -33,6 +33,15 @@ export async function GET() {
           gte(medLogs.takenAt, startOfYesterdayTokyo(now))
         )
       ),
+    db
+      .select()
+      .from(doseSnoozes)
+      .where(
+        and(
+          eq(doseSnoozes.userId, authResult.userId),
+          gte(doseSnoozes.until, startOfYesterdayTokyo(now))
+        )
+      ),
   ]);
 
   const today = formatTokyo(now, "yyyy-MM-dd");
@@ -40,7 +49,7 @@ export async function GET() {
     list.map((med) => {
       const { times, invalid } = normalizeScheduleTimes(med.scheduleTimes);
       const doses = getVisibleDoses(
-        getDoseOccurrences(med, logs, now),
+        getDoseOccurrences(med, logs, now, snoozes),
         med.createdAt,
         now
       );

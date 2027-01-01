@@ -10,15 +10,17 @@ import {
   type DaySchedule,
 } from "@/lib/med-schedule";
 import { formatTokyo } from "@/lib/timezone";
-import type { FoodTiming } from "@/lib/db/schema";
+import type { DoseLogStatus, FoodTiming } from "@/lib/db/schema";
 import { AlertTriangle, Check } from "lucide-react";
 
 export type Dose = {
   date: string;
   time: string;
   at: string;
+  status: "open" | DoseLogStatus;
   takenAt: string | null;
   logId: string | null;
+  snoozedUntil: string | null;
 };
 
 export type Medication = DaySchedule & {
@@ -38,10 +40,19 @@ export type Medication = DaySchedule & {
 type MedCardProps = {
   med: Medication;
   onCheckIn: (med: Medication, dose: Dose) => Promise<void>;
+  onSkip: (med: Medication, dose: Dose) => Promise<void>;
+  onSnooze: (med: Medication, dose: Dose, minutes: number) => Promise<void>;
   onUndo: (med: Medication, dose: Dose) => Promise<void>;
   onEdit?: (med: Medication) => void;
   onDelete?: (id: string) => void;
 };
+
+const SNOOZE_MINUTES = [10, 30, 60];
+
+/** From 10 minutes before the dose, when reminders are about to start. */
+function canSnooze(dose: Dose) {
+  return new Date(dose.at).getTime() - Date.now() <= 10 * 60 * 1000;
+}
 
 function doseLabel(dose: Dose) {
   const today = formatTokyo(new Date(), "yyyy-MM-dd");
@@ -53,11 +64,14 @@ function doseLabel(dose: Dose) {
 export function MedCard({
   med,
   onCheckIn,
+  onSkip,
+  onSnooze,
   onUndo,
   onEdit,
   onDelete,
 }: MedCardProps) {
   const [loading, setLoading] = useState(false);
+  const [snoozing, setSnoozing] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
 
   async function run(action: () => Promise<void>) {
@@ -102,36 +116,96 @@ export function MedCard({
       <ul className="mt-3 divide-y divide-border">
         {med.doses.map((dose) => {
           const label = doseLabel(dose);
+          const key = `${dose.date}-${dose.time}`;
+          const snoozedUntil =
+            dose.snoozedUntil && new Date(dose.snoozedUntil) > new Date()
+              ? formatTokyo(new Date(dose.snoozedUntil), "HH:mm")
+              : null;
           return (
-            <li
-              key={`${dose.date}-${dose.time}`}
-              className="flex items-center justify-between gap-2 py-2"
-            >
-              <span className="font-medium">{label}</span>
-              {dose.takenAt ? (
-                <span className="flex items-center gap-1 text-sm text-emerald-nut-dark">
-                  <Check className="h-4 w-4" aria-hidden />
-                  {formatTokyo(new Date(dose.takenAt), "HH:mm")} 服用
+            <li key={key} className="py-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium">{label}</span>
+                {dose.status === "open" ? (
+                  <Button
+                    variant="rose"
+                    disabled={loading}
+                    aria-label={`${med.name} ${label}を服用済みにする`}
+                    onClick={() => run(() => onCheckIn(med, dose))}
+                  >
+                    服用済みにする
+                  </Button>
+                ) : (
+                  <span className="flex items-center gap-1 text-sm">
+                    {dose.status === "taken" && dose.takenAt ? (
+                      <span className="flex items-center gap-1 text-emerald-nut-dark">
+                        <Check className="h-4 w-4" aria-hidden />
+                        {formatTokyo(new Date(dose.takenAt), "HH:mm")} 服用
+                      </span>
+                    ) : (
+                      <span className="text-muted">飲まない</span>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-muted"
+                      disabled={loading}
+                      aria-label={`${med.name} ${label}の記録を取り消す`}
+                      onClick={() => run(() => onUndo(med, dose))}
+                    >
+                      取消
+                    </Button>
+                  </span>
+                )}
+              </div>
+              {dose.status === "open" && (
+                <div className="mt-1 flex flex-wrap items-center justify-end gap-1">
+                  {snoozedUntil && (
+                    <span className="mr-auto text-xs text-muted">
+                      {snoozedUntil}に再通知
+                    </span>
+                  )}
+                  {canSnooze(dose) && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={loading}
+                      aria-expanded={snoozing === key}
+                      aria-label={`${med.name} ${label}をあとで通知`}
+                      onClick={() => setSnoozing(snoozing === key ? null : key)}
+                    >
+                      あとで通知
+                    </Button>
+                  )}
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="text-muted"
                     disabled={loading}
-                    aria-label={`${med.name} ${label}の記録を取り消す`}
-                    onClick={() => run(() => onUndo(med, dose))}
+                    aria-label={`${med.name} ${label}を飲まない`}
+                    onClick={() => run(() => onSkip(med, dose))}
                   >
-                    取消
+                    今回は飲まない
                   </Button>
-                </span>
-              ) : (
-                <Button
-                  variant="rose"
-                  disabled={loading}
-                  aria-label={`${med.name} ${label}を服用済みにする`}
-                  onClick={() => run(() => onCheckIn(med, dose))}
-                >
-                  服用済みにする
-                </Button>
+                </div>
+              )}
+              {dose.status === "open" && snoozing === key && (
+                <div className="mt-1 grid grid-cols-3 gap-2">
+                  {SNOOZE_MINUTES.map((minutes) => (
+                    <Button
+                      key={minutes}
+                      variant="outline"
+                      size="sm"
+                      disabled={loading}
+                      onClick={() =>
+                        run(async () => {
+                          await onSnooze(med, dose, minutes);
+                          setSnoozing(null);
+                        })
+                      }
+                    >
+                      {minutes}分後
+                    </Button>
+                  ))}
+                </div>
               )}
             </li>
           );

@@ -27,6 +27,7 @@ const log = (takenAt: Date, slotTime: string | null = null, slotDate = D): DoseL
   takenAt,
   slotTime,
   slotDate: slotTime ? slotDate : null,
+  status: "taken",
 });
 const today = (m: ReturnType<typeof med>, logs: DoseLog[], now: Date) =>
   getDoseOccurrences(m, logs, now).filter((d) => d.date === D);
@@ -110,4 +111,58 @@ test("overdue pushes repeat every 15 minutes, then hourly", () => {
     last = bucket;
   }
   assert.deepEqual(sentAt, [15, 30, 45, 60, 75, 135, 195]);
+});
+
+const snooze = (until: Date, slotTime = "08:00", slotDate = D) => [
+  { medicationId: "m", slotDate, slotTime, until },
+];
+const dueWith = (m: ReturnType<typeof med>, snoozes: ReturnType<typeof snooze>, now: Date) =>
+  getDoseOccurrences(m, [], now, snoozes)
+    .map((d) => [d.date, dueReminder(d, m.createdAt, now)])
+    .filter((r) => r[1]);
+
+test("a skipped dose stops reminders but is not taken", () => {
+  const logs = [{ ...log(jst("08:20"), "08:00"), status: "skipped" as const }];
+  const [dose] = today(med("08:00"), logs, jst("09:00"));
+  assert.equal(dose.status, "skipped");
+  assert.equal(dose.takenAt, null);
+  assert.deepEqual(due(med("08:00"), logs, jst("09:00")), []);
+});
+
+test("a skip for a rescheduled slot does not silence the new one", () => {
+  const logs = [{ ...log(jst("08:20"), "08:00"), status: "skipped" as const }];
+  assert.deepEqual(due(med("09:00"), logs, jst("09:20")), [[D, "09:00", "overdue_hourly"]]);
+});
+
+test("a snoozed dose is quiet until the chosen time, then repeats", () => {
+  const s = snooze(jst("08:50"));
+  assert.deepEqual(dueWith(med("08:00"), s, jst("08:45")), []);
+  assert.deepEqual(dueWith(med("08:00"), s, jst("08:50")), [[D, "overdue_hourly"]]);
+  const sentAt: number[] = [];
+  let last = "";
+  for (let m = 0; m <= 180; m += 5) {
+    const now = new Date(jst("08:50").getTime() + m * 60_000);
+    const [dose] = getDoseOccurrences(med("08:00"), [], now, s).filter((d) => d.date === D);
+    const bucket = overduePushBucket(dose, now);
+    if (bucket !== last) sentAt.push(m);
+    last = bucket;
+  }
+  assert.deepEqual(sentAt, [0, 15, 30, 45, 60, 120, 180]);
+});
+
+test("snoozing the early reminder fires shortly after the dose time", () => {
+  const s = snooze(jst("08:05"));
+  assert.deepEqual(dueWith(med("08:00"), s, jst("08:00")), []);
+  assert.deepEqual(dueWith(med("08:00"), s, jst("08:05")), [[D, "overdue_hourly"]]);
+});
+
+test("a snooze across midnight still fires and can be logged, then ends", () => {
+  const m = med("08:00");
+  const s = snooze(jst("00:40"), "08:00", "2027-01-09");
+  const visible = (now: Date) =>
+    getVisibleDoses(getDoseOccurrences(m, [], now, s), m.createdAt, now).map((d) => d.date);
+  assert.deepEqual(dueWith(m, s, jst("00:40")), [["2027-01-09", "overdue_hourly"]]);
+  assert.deepEqual(visible(jst("00:40")), ["2027-01-09", D]);
+  assert.deepEqual(dueWith(m, s, jst("02:00")), []);
+  assert.deepEqual(visible(jst("02:00")), [D]);
 });

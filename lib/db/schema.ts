@@ -99,6 +99,8 @@ export const medLogs = pgTable(
     // The scheduled dose this log covers; null for logs made before slots existed.
     slotDate: date("slot_date", { mode: "string" }),
     slotTime: text("slot_time"),
+    // "skipped": deliberately not taken; takenAt is then when that was recorded.
+    status: text("status").$type<DoseLogStatus>().notNull().default("taken"),
   },
   (t) => [
     uniqueIndex("med_logs_medication_slot_idx").on(
@@ -107,6 +109,22 @@ export const medLogs = pgTable(
       t.slotTime
     ),
   ]
+);
+
+export const doseSnoozes = pgTable(
+  "dose_snoozes",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    medicationId: uuid("medication_id")
+      .notNull()
+      .references(() => medications.id, { onDelete: "cascade" }),
+    slotDate: date("slot_date", { mode: "string" }).notNull(),
+    slotTime: text("slot_time").notNull(),
+    until: timestamp("until", { mode: "date", withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.medicationId, t.slotDate, t.slotTime] })]
 );
 
 export const hydrationSettings = pgTable(
@@ -347,6 +365,8 @@ export type AiPeriodReportResult = AiReportResult & {
   hydrationInsights?: { title: string; detail: string }[];
   dietInsights?: { title: string; detail: string }[];
 };
+
+export type DoseLogStatus = "taken" | "skipped";
 
 export type FoodItemKind = "food" | "drink";
 

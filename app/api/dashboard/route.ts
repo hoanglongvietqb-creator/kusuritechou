@@ -81,7 +81,7 @@ export async function GET() {
     period: DayPeriod;
     title: string;
     subtitle?: string;
-    status: "done" | "pending" | "overdue";
+    status: "done" | "skipped" | "pending" | "overdue";
     id?: string;
     medicationId?: string;
   };
@@ -94,8 +94,10 @@ export async function GET() {
     for (const dose of getDoseOccurrences(med, logs, now)) {
       if (dose.date !== dateStr) continue;
       const { time } = dose;
-      const status: ScheduleItem["status"] = dose.takenAt
+      const status: ScheduleItem["status"] = dose.status === "taken"
         ? "done"
+        : dose.status === "skipped"
+        ? "skipped"
         : dose.at < overdueBefore && dose.at >= med.createdAt
           ? "overdue"
           : "pending";

@@ -1,4 +1,5 @@
 import { isScheduledOn, type DaySchedule } from "@/lib/med-schedule";
+import type { DoseLogStatus } from "@/lib/db/schema";
 import { formatTokyo } from "@/lib/timezone";
 
 const MINUTE = 60_000;
@@ -11,6 +12,8 @@ const OVERDUE_GRACE_MINUTES = 15;
 const CARRY_OVER_MINUTES = 4 * 60;
 /** How early tomorrow's first dose can be logged before midnight. */
 const EARLY_MINUTES = 60;
+/** A snooze set late at night keeps its dose open this long after it ends. */
+const SNOOZE_OPEN_MINUTES = 60;
 /** Logs without a usable slot only count for a dose this close. */
 const UNSLOTTED_MATCH_MINUTES = 120;
 
@@ -20,6 +23,14 @@ export type DoseLog = {
   takenAt: Date;
   slotDate: string | null;
   slotTime: string | null;
+  status: DoseLogStatus;
+};
+
+export type DoseSnooze = {
+  medicationId: string;
+  slotDate: string;
+  slotTime: string;
+  until: Date;
 };
 
 export type DoseOccurrence = {
@@ -28,8 +39,10 @@ export type DoseOccurrence = {
   /** HH:mm */
   time: string;
   at: Date;
+  status: "open" | DoseLogStatus;
   takenAt: Date | null;
   logId: string | null;
+  snoozedUntil: Date | null;
 };
 
 export function parseTimeToMinutes(time: string): number {
@@ -68,7 +81,8 @@ export function startOfYesterdayTokyo(now: Date): Date {
 export function getDoseOccurrences(
   med: { id: string; scheduleTimes: string[] } & DaySchedule,
   logs: DoseLog[],
-  now: Date
+  now: Date,
+  snoozes: DoseSnooze[] = []
 ): DoseOccurrence[] {
   const { times } = normalizeScheduleTimes(med.scheduleTimes);
   const doses: DoseOccurrence[] = [-DAY, 0, DAY].flatMap((offset) => {
@@ -78,8 +92,16 @@ export function getDoseOccurrences(
       date,
       time,
       at: new Date(`${date}T${time}:00+09:00`),
+      status: "open",
       takenAt: null,
       logId: null,
+      snoozedUntil:
+        snoozes.find(
+          (s) =>
+            s.medicationId === med.id &&
+            s.slotDate === date &&
+            s.slotTime === time
+        )?.until ?? null,
     }));
   });
 
@@ -90,7 +112,8 @@ export function getDoseOccurrences(
       (d) => !d.logId && d.date === log.slotDate && d.time === log.slotTime
     );
     if (dose) claim(dose, log);
-    else unmatched.push(log);
+    // A skip only ever applies to the exact dose it was made for.
+    else if (log.status === "taken") unmatched.push(log);
   }
 
   // Logs from before slots were stored, or whose slot was since rescheduled.
@@ -108,8 +131,19 @@ export function getDoseOccurrences(
 }
 
 function claim(dose: DoseOccurrence, log: DoseLog) {
-  dose.takenAt = log.takenAt;
+  dose.status = log.status;
+  dose.takenAt = log.status === "taken" ? log.takenAt : null;
   dose.logId = log.id;
+}
+
+/** Whether a dose from before midnight is still open. */
+function carriesOver(dose: DoseOccurrence, now: Date): boolean {
+  const minutesSince = (t: Date) => (now.getTime() - t.getTime()) / MINUTE;
+  return (
+    minutesSince(dose.at) <= CARRY_OVER_MINUTES ||
+    (!!dose.snoozedUntil &&
+      minutesSince(dose.snoozedUntil) <= SNOOZE_OPEN_MINUTES)
+  );
 }
 
 /** Doses the user can log right now. */
@@ -123,7 +157,7 @@ export function getVisibleDoses(
     if (d.date === today) return true;
     const minutesUntil = (d.at.getTime() - now.getTime()) / MINUTE;
     if (d.date > today) return minutesUntil <= EARLY_MINUTES;
-    return d.at >= medCreatedAt && -minutesUntil <= CARRY_OVER_MINUTES;
+    return d.at >= medCreatedAt && carriesOver(d, now);
   });
 }
 
@@ -132,7 +166,15 @@ export function dueReminder(
   medCreatedAt: Date,
   now: Date
 ): "pre_dose" | "overdue_hourly" | null {
-  if (dose.takenAt || dose.at < medCreatedAt) return null;
+  if (dose.status !== "open") return null;
+  const isOpenDay =
+    dose.date >= formatTokyo(now, "yyyy-MM-dd") || carriesOver(dose, now);
+
+  // The user picked this moment, so it replaces the usual timing.
+  if (dose.snoozedUntil) {
+    return now >= dose.snoozedUntil && isOpenDay ? "overdue_hourly" : null;
+  }
+  if (dose.at < medCreatedAt) return null;
 
   const nowMinute = Math.floor(now.getTime() / MINUTE);
   const minutesUntil = dose.at.getTime() / MINUTE - nowMinute;
@@ -140,11 +182,7 @@ export function dueReminder(
     return "pre_dose";
   }
 
-  const isToday = dose.date === formatTokyo(now, "yyyy-MM-dd");
-  if (
-    -minutesUntil >= OVERDUE_GRACE_MINUTES &&
-    (isToday || -minutesUntil <= CARRY_OVER_MINUTES)
-  ) {
+  if (-minutesUntil >= OVERDUE_GRACE_MINUTES && isOpenDay) {
     return "overdue_hourly";
   }
   return null;
@@ -154,16 +192,24 @@ export function doseTag(medicationId: string, date: string, time: string) {
   return `dose:${medicationId}:${date}:${time}`;
 }
 
+/** Same for the whole snooze, so a reminder keyed by it is sent once. */
+export function snoozeBucket(dose: DoseOccurrence): string {
+  return `${dose.date}:s${dose.snoozedUntil?.getTime()}`;
+}
+
 /**
  * Which repeat of an overdue push this is; each is sent once. Every 15 minutes
- * for the first hour after the grace period, then once per hour.
+ * for the first hour after the grace period or snooze, then once per hour.
  */
 export function overduePushBucket(dose: DoseOccurrence, now: Date): string {
-  const late = Math.floor((now.getTime() - dose.at.getTime()) / MINUTE);
-  const sinceGrace = late - OVERDUE_GRACE_MINUTES;
-  return sinceGrace < 60
-    ? `${dose.date}:q${Math.floor(sinceGrace / 15)}`
-    : `${dose.date}:h${Math.floor(sinceGrace / 60)}`;
+  const from =
+    dose.snoozedUntil?.getTime() ??
+    dose.at.getTime() + OVERDUE_GRACE_MINUTES * MINUTE;
+  const minutes = Math.floor((now.getTime() - from) / MINUTE);
+  const prefix = dose.snoozedUntil ? snoozeBucket(dose) : dose.date;
+  return minutes < 60
+    ? `${prefix}:q${Math.floor(minutes / 15)}`
+    : `${prefix}:h${Math.floor(minutes / 60)}`;
 }
 
 export function getNowMinutesTokyo(now = new Date()): number {

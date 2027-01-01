@@ -91,7 +91,8 @@ export async function buildPeriodSummary(
     const days = dates.filter((d) => d >= registered && isScheduledOn(m, d));
     return sum + days.length * normalizeScheduleTimes(m.scheduleTimes).times.length;
   }, 0);
-  const takenCount = medTaken.length;
+  const takenCount = medTaken.filter((l) => l.status === "taken").length;
+  const skippedCount = medTaken.length - takenCount;
 
   const periodLabel = range === "week" ? "過去7日間" : "過去30日間";
 
@@ -112,6 +113,7 @@ ${hydration.days.map((d) => `- ${d.date}: ${d.totalMl}ml (${d.percentOfGoal}%)`)
 【服薬】
 登録薬: ${medList.length}種
 期間の服用記録: ${takenCount}回
+飲まないと記録: ${skippedCount}回
 参考予定回数（概算）: ${expectedDoses}回
 ${medList.map((m) => `- ${m.name} (${m.dosage})`).join("\n") || "登録なし"}
 `.trim();

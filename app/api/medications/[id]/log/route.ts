@@ -1,20 +1,18 @@
 import { NextResponse } from "next/server";
-import { and, eq, gte } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { requireUser } from "@/lib/api-auth";
 import { db } from "@/lib/db";
-import { medications, medLogs } from "@/lib/db/schema";
-import {
-  getDoseOccurrences,
-  getVisibleDoses,
-  startOfYesterdayTokyo,
-} from "@/lib/med-slots";
+import { medLogs } from "@/lib/db/schema";
+import { findVisibleDose } from "@/lib/med-doses";
 
 const DUPLICATE_WINDOW_MS = 30 * 60 * 1000;
 
 const logSchema = z.object({
   slotDate: z.string(),
   slotTime: z.string(),
+  /** "skipped" = decided not to take this dose. */
+  status: z.enum(["taken", "skipped"]).default("taken"),
   /** Log even though another dose was recorded in the last 30 minutes. */
   force: z.boolean().optional(),
 });
@@ -34,40 +32,19 @@ export async function POST(
       { status: 400 }
     );
   }
-  const { slotDate, slotTime, force } = parsed.data;
+  const { slotDate, slotTime, status, force } = parsed.data;
 
-  const [med] = await db
-    .select()
-    .from(medications)
-    .where(
-      and(
-        eq(medications.id, medicationId),
-        eq(medications.userId, authResult.userId)
-      )
-    )
-    .limit(1);
+  const now = new Date();
+  const { med, logs, dose } = await findVisibleDose(
+    authResult.userId,
+    medicationId,
+    { slotDate, slotTime },
+    now
+  );
 
   if (!med) {
     return NextResponse.json({ error: "薬が見つかりません" }, { status: 404 });
   }
-
-  const now = new Date();
-  const logs = await db
-    .select()
-    .from(medLogs)
-    .where(
-      and(
-        eq(medLogs.medicationId, medicationId),
-        eq(medLogs.userId, authResult.userId),
-        gte(medLogs.takenAt, startOfYesterdayTokyo(now))
-      )
-    );
-
-  const dose = getVisibleDoses(
-    getDoseOccurrences(med, logs, now),
-    med.createdAt,
-    now
-  ).find((d) => d.date === slotDate && d.time === slotTime);
 
   if (!dose) {
     return NextResponse.json(
@@ -79,17 +56,22 @@ export async function POST(
     );
   }
 
-  const alreadyTaken = () =>
+  const alreadyRecorded = () =>
     NextResponse.json(
       { error: "already_taken", message: "この時間の服用は記録済みです。" },
       { status: 409 }
     );
-  if (dose.takenAt) return alreadyTaken();
+  // A skipped dose may still be taken after all, but not the reverse.
+  if (dose.status === "taken" || dose.status === status) {
+    return alreadyRecorded();
+  }
 
   const recent = logs.find(
-    (l) => now.getTime() - l.takenAt.getTime() < DUPLICATE_WINDOW_MS
+    (l) =>
+      l.status === "taken" &&
+      now.getTime() - l.takenAt.getTime() < DUPLICATE_WINDOW_MS
   );
-  if (recent && !force) {
+  if (status === "taken" && recent && !force) {
     return NextResponse.json(
       {
         error: "duplicate",
@@ -109,11 +91,20 @@ export async function POST(
       takenAt: now,
       slotDate,
       slotTime,
+      status,
     })
-    .onConflictDoNothing()
+    .onConflictDoUpdate({
+      target: [medLogs.medicationId, medLogs.slotDate, medLogs.slotTime],
+      set: { status, takenAt: now },
+      // Never overwrite a taken record, e.g. on a double tap.
+      setWhere: and(
+        eq(medLogs.status, "skipped"),
+        sql`${status} = 'taken'`
+      ),
+    })
     .returning();
 
-  if (!log) return alreadyTaken();
+  if (!log) return alreadyRecorded();
   return NextResponse.json(log, { status: 201 });
 }
 

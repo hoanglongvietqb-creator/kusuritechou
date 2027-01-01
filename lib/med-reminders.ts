@@ -3,6 +3,7 @@ import { and, eq, gte } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   medications,
+  doseSnoozes,
   medLogs,
   notificationDeliveries,
   pushSubscriptions,
@@ -19,6 +20,7 @@ import {
   getNowMinutesTokyo,
   isInQuietHours,
   overduePushBucket,
+  snoozeBucket,
   startOfYesterdayTokyo,
 } from "@/lib/med-slots";
 import { sendPushToUser, isPushConfigured } from "@/lib/push";
@@ -83,13 +85,17 @@ export async function collectReminders(now = new Date()): Promise<ReminderToSend
   const nowMinutes = getNowMinutesTokyo(now);
   const hourBucket = formatTokyo(now, "yyyy-MM-dd'T'HH");
 
-  const [allMeds, allUsers, allLogs] = await Promise.all([
+  const [allMeds, allUsers, allLogs, allSnoozes] = await Promise.all([
     db.select().from(medications),
     db.select({ id: users.id, email: users.email }).from(users),
     db
       .select()
       .from(medLogs)
       .where(gte(medLogs.takenAt, startOfYesterdayTokyo(now))),
+    db
+      .select()
+      .from(doseSnoozes)
+      .where(gte(doseSnoozes.until, startOfYesterdayTokyo(now))),
   ]);
 
   const userEmailMap = new Map(allUsers.map((u) => [u.id, u.email]));
@@ -105,7 +111,12 @@ export async function collectReminders(now = new Date()): Promise<ReminderToSend
     const email = userEmailMap.get(med.userId);
     if (!email) continue;
 
-    const due = getDoseOccurrences(med, logsByMed.get(med.id) ?? [], now)
+    const due = getDoseOccurrences(
+      med,
+      logsByMed.get(med.id) ?? [],
+      now,
+      allSnoozes
+    )
       .map((dose) => ({ dose, type: dueReminder(dose, med.createdAt, now) }))
       .filter((d) => d.type !== null);
     if (due.length === 0) continue;
@@ -118,7 +129,9 @@ export async function collectReminders(now = new Date()): Promise<ReminderToSend
     for (const { dose, type } of due) {
       if (!type) continue;
       if (type === "pre_dose" && !prefs.preDoseEnabled) continue;
-      if (type === "overdue_hourly" && !prefs.overdueEnabled) continue;
+      // Repeats are off, but a snooze was asked for: honour it once.
+      const onlyOnce = type === "overdue_hourly" && !prefs.overdueEnabled;
+      if (onlyOnce && !dose.snoozedUntil) continue;
       reminders.push({
         userId: med.userId,
         email,
@@ -130,6 +143,8 @@ export async function collectReminders(now = new Date()): Promise<ReminderToSend
         bucketKey:
           type === "pre_dose"
             ? { email: dose.date, push: dose.date }
+            : onlyOnce
+              ? { email: snoozeBucket(dose), push: snoozeBucket(dose) }
             : {
                 email: `${dose.date}:${hourBucket}`,
                 push: overduePushBucket(dose, now),

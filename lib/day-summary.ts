@@ -81,10 +81,14 @@ ${meds
   )
   .map((m) => {
     const taken = logs
-      .filter((l) => l.medicationId === m.id)
+      .filter((l) => l.medicationId === m.id && l.status === "taken")
       .map((l) => formatTokyo(l.takenAt, "HH:mm"))
       .join(", ");
-    return `- ${m.name} (${m.dosage}) 飲む日: ${describeSchedule(m)} / 予定: ${(m.scheduleTimes as string[]).join(", ")} / 食事: ${FOOD_TIMING_LABELS[m.foodTiming] ?? m.foodTiming}${m.contraindications ? ` / 注意: ${m.contraindications}` : ""} / 本日服用: ${taken || "未記録"}`;
+    const skipped = logs
+      .filter((l) => l.medicationId === m.id && l.status === "skipped")
+      .map((l) => l.slotTime)
+      .join(", ");
+    return `- ${m.name} (${m.dosage}) 飲む日: ${describeSchedule(m)} / 予定: ${(m.scheduleTimes as string[]).join(", ")} / 食事: ${FOOD_TIMING_LABELS[m.foodTiming] ?? m.foodTiming}${m.contraindications ? ` / 注意: ${m.contraindications}` : ""} / 本日服用: ${taken || "未記録"}${skipped ? ` / 飲まないと記録: ${skipped}` : ""}`;
   })
   .join("\n") || "本日の予定なし"}
 
