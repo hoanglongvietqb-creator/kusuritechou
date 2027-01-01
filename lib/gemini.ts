@@ -22,7 +22,7 @@ function getClient() {
 }
 
 export function getGeminiModel() {
-  return process.env.GEMINI_MODEL ?? "gemini-2.0-flash";
+  return process.env.GEMINI_MODEL ?? "gemini-3.8-flash";
 }
 
 export function isGeminiConfigured(): boolean {

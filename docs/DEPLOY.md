@@ -80,7 +80,7 @@ WHERE normalized_name = '' OR normalized_name IS NULL;
 | `AUTH_URL` | `https://ten-mien-cua-ban.vercel.app` (sửa sau khi có domain) |
 | `ADMIN_EMAILS` | Email của admin, cách nhau bằng dấu phẩy, viết **đúng như lúc đăng ký**. Chỉ admin tạo được tài khoản và bật/tắt 有効/無効 (**設定 → ユーザー管理**) |
 | `GEMINI_API_KEY` | Key từ https://aistudio.google.com/apikey |
-| `GEMINI_MODEL` | `gemini-2.5-flash` (model có vision + quota) |
+| `GEMINI_MODEL` | `gemini-3.8-flash` (model có vision + quota) |
 | `SMTP_HOST` | `smtp.gmail.com` (hoặc SMTP khác) |
 | `SMTP_PORT` | `587` |
 | `SMTP_USER` | Email gửi |
@@ -169,7 +169,7 @@ Người dùng mở domain trên **điện thoại** → dùng như web app; có
 | Đăng nhập redirect loop | `AUTH_URL` sai — phải đúng URL site |
 | `TypeError: Invalid URL` | `AUTH_URL` thiếu `https://`, có khoảng trắng, hoặc sai — sửa hoặc **xóa** biến (dùng `trustHost`) |
 | API 500 / DB | `DATABASE_URL` sai hoặc chưa `db:push` trên Neon |
-| AI 503 / 429 | Thiếu `GEMINI_API_KEY` hoặc hết quota — đổi `GEMINI_MODEL=gemini-2.5-flash` |
+| AI 503 / 429 | Thiếu `GEMINI_API_KEY` hoặc hết quota — đổi `GEMINI_MODEL=gemini-3.8-flash` |
 | Quên MK / nhắc thuốc mail | Thiếu SMTP_* / EMAIL_FROM trên Vercel |
 | Push không hoạt động | Thiếu VAPID_* hoặc chưa cài PWA / chưa bấm 通知を許可 |
 | Build fail | Chạy `npm run build` local để xem lỗi trước |

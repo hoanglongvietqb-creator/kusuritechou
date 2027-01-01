@@ -61,12 +61,14 @@ Mở lại để xem: `cd ~/Projects/kurashi-note && npm run build && AUTH_URL=h
 Việc tiếp theo:
 
 1. Bước 4: khu vực và giờ tàu tự động.
-2. Còn tiếng Nhật: email, chuyên khoa hiếm của bệnh viện, món mẫu 「バンフーコング」 (chưa rõ là món gì, hỏi người dùng).
+2. Còn tiếng Nhật: email, chuyên khoa hiếm của bệnh viện.
 3. Trang web thật: phiên kia báo không kết nối được database, nghi do `DATABASE_URL` trên Vercel (chưa xác nhận). Các bước xử lý ở `docs/TIEN-DO.md` trên `main`.
 
 ## Cần bạn làm
 
-- [ ] Điền `GEMINI_API_KEY` vào `.env` để trợ lý hoạt động.
+- [ ] Tạo key mới ở https://aistudio.google.com/apikey, điền `GEMINI_API_KEY` vào `.env` để trợ lý hoạt động (key cũ không dùng được nữa). Sau đó thử trợ lý với AI thật.
+- [ ] Trên Vercel: cập nhật `GEMINI_API_KEY` và `GEMINI_MODEL=gemini-3.8-flash`. `gemini-2.0-flash` đã bị tắt từ 01/06/2026.
+  - Gói miễn phí của Gemini cho Google dùng nội dung gửi lên để cải thiện sản phẩm; trợ lý có gửi kèm thông tin thuốc và sức khỏe.
 - [ ] Trên Vercel: thêm `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET` rồi Redeploy. Thiếu chúng sẽ báo 「プッシュ通知はサーバーで未設定です」. Cách tạo: `docs/DEPLOY.md`.
 - [ ] Trước khi đưa nhánh này lên production: tạo các bảng mới trên Neon bằng SQL (xem cuối file này). `.env` trên máy trỏ vào database local nên `db:push` không tới Neon.
 - [ ] Đăng ký key HotPepper cho bước 2.

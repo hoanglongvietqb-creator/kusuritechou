@@ -35,7 +35,7 @@ cp .env.example .env
 - `DATABASE_URL` — 例: `postgresql://kusuri:kusuri_dev@localhost:5432/kusuri_nomitechou`
 - `AUTH_SECRET` — `openssl rand -base64 32` で生成
 - `GEMINI_API_KEY` — [Google AI Studio](https://aistudio.google.com/apikey)
-- `GEMINI_MODEL` — 任意（既定: `gemini-2.0-flash`）
+- `GEMINI_MODEL` — 任意（既定: `gemini-3.8-flash`）
 
 ### 3. DBマイグレーション & シード
 

@@ -609,7 +609,7 @@ export const VI: Record<string, string> = {
   "サラダ": "Salad",
   "春巻き": "Chả giò",
   "ゴイクン": "Gỏi cuốn",
-  "バンフーコング": "バンフーコング",
+  "バンフーコング": "Phở cuốn",
   "カオマンガイ": "Cơm gà Thái (khao man gai)",
   "チao tom": "Chạo tôm",
   "コーヒー牛乳": "Cà phê sữa",
