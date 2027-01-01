@@ -1,11 +1,9 @@
 import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
-import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { authConfig } from "@/auth.config";
-import { getDb } from "@/lib/db";
-import { users } from "@/lib/db/schema";
 import { allowLoginAttempt, clearLoginAttempts } from "@/lib/login-limit";
+import { findUserByEmail } from "@/lib/users";
 
 const authUrl = process.env.AUTH_URL?.trim();
 if (authUrl) {
@@ -39,13 +37,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           "unknown";
         if (!(await allowLoginAttempt(email, ip))) throw new TooManyAttempts();
 
-        const db = getDb();
-        const [user] = await db
-          .select()
-          .from(users)
-          .where(eq(users.email, email))
-          .limit(1);
-
+        const user = await findUserByEmail(email);
         if (!user?.passwordHash) return null;
 
         const valid = await bcrypt.compare(password, user.passwordHash);

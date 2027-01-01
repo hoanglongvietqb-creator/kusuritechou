@@ -2,10 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { checkForgotRateLimit } from "@/lib/auth-rate-limit";
 import { isEmailConfigured, sendPasswordResetEmail } from "@/lib/email";
-import {
-  createPasswordResetToken,
-  findUserByEmail,
-} from "@/lib/password-reset";
+import { createPasswordResetToken } from "@/lib/password-reset";
+import { findUserByEmail, normalizeEmail } from "@/lib/users";
 
 const schema = z.object({
   email: z.string().email(),
@@ -24,8 +22,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "入力が無効です" }, { status: 400 });
     }
 
-    const email = parsed.data.email.toLowerCase().trim();
-    if (!checkForgotRateLimit(`${ip}:${email}`)) {
+    const { email } = parsed.data;
+    if (!checkForgotRateLimit(`${ip}:${normalizeEmail(email)}`)) {
       return NextResponse.json(
         { error: "リクエストが多すぎます。しばらくして再試行してください。" },
         { status: 429 }

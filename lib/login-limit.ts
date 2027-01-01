@@ -3,6 +3,7 @@ import { createHmac } from "crypto";
 import { eq, lt, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { authRateLimits } from "@/lib/db/schema";
+import { normalizeEmail } from "@/lib/users";
 
 const WINDOW_MS = 15 * 60 * 1000;
 
@@ -49,7 +50,7 @@ async function clear(key: string) {
 }
 
 function loginKey(email: string, ip: string) {
-  return hashKey("login", email.trim().toLowerCase(), ip);
+  return hashKey("login", normalizeEmail(email), ip);
 }
 
 /** Call before checking the password. */
@@ -65,7 +66,7 @@ export async function allowLoginAttempt(
   return (
     (await hit(loginKey(email, ip), PER_EMAIL_AND_IP)) &&
     (await hit(hashKey("login-ip", ip), PER_IP)) &&
-    (await hit(hashKey("login-email", email.trim().toLowerCase()), PER_EMAIL))
+    (await hit(hashKey("login-email", normalizeEmail(email)), PER_EMAIL))
   );
 }
 

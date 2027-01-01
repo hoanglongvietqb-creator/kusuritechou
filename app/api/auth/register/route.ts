@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
+import { findUserByEmail, normalizeEmail } from "@/lib/users";
 
 const schema = z.object({
   email: z.string().email(),
@@ -19,15 +19,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "入力が無効です" }, { status: 400 });
     }
 
-    const { email, password, name } = parsed.data;
+    const { password, name } = parsed.data;
+    const email = normalizeEmail(parsed.data.email);
 
-    const existing = await db
-      .select({ id: users.id })
-      .from(users)
-      .where(eq(users.email, email))
-      .limit(1);
-
-    if (existing.length > 0) {
+    if (await findUserByEmail(email)) {
       return NextResponse.json(
         { error: "このメールは既に登録されています" },
         { status: 409 }

@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, randomBytes } from "crypto";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { passwordResetTokens, users } from "@/lib/db/schema";
+import { passwordResetTokens } from "@/lib/db/schema";
 
 const TOKEN_BYTES = 32;
 const EXPIRY_MS = 60 * 60 * 1000;
@@ -52,13 +52,4 @@ export async function findUserByResetToken(
 
 export async function deleteResetToken(tokenId: string) {
   await db.delete(passwordResetTokens).where(eq(passwordResetTokens.id, tokenId));
-}
-
-export async function findUserByEmail(email: string) {
-  const [user] = await db
-    .select({ id: users.id, email: users.email, passwordHash: users.passwordHash })
-    .from(users)
-    .where(eq(users.email, email.toLowerCase().trim()))
-    .limit(1);
-  return user ?? null;
 }
