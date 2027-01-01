@@ -221,6 +221,12 @@ export const passwordResetTokens = pgTable(
   (t) => [uniqueIndex("password_reset_tokens_hash_idx").on(t.tokenHash)]
 );
 
+export const authRateLimits = pgTable("auth_rate_limits", {
+  key: text("key").primaryKey(),
+  count: integer("count").notNull(),
+  resetAt: timestamp("reset_at", { mode: "date", withTimezone: true }).notNull(),
+});
+
 export const aiPeriodReports = pgTable(
   "ai_period_reports",
   {

@@ -101,7 +101,7 @@ export default function NotificationsSettingsPage() {
         </Link>
         <h1 className="text-2xl font-bold text-rose-med-dark mt-2">通知設定</h1>
         <p className="text-sm text-muted mt-1">
-          服薬1時間前と未記録時にメール・プッシュでお知らせします
+          服薬5分前と未記録時にメール・プッシュでお知らせします
         </p>
       </div>
 
@@ -125,7 +125,7 @@ export default function NotificationsSettingsPage() {
           />
         </label>
         <label className="flex items-center justify-between text-sm">
-          <span>服用1時間前のリマインド</span>
+          <span>服用5分前のリマインド</span>
           <input
             type="checkbox"
             checked={prefs.preDoseEnabled}

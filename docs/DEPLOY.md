@@ -177,7 +177,7 @@ Người dùng mở domain trên **điện thoại** → dùng như web app; có
 
 ## Cập nhật code sau này
 
-> **Khi `lib/db/schema.ts` thay đổi:** chạy `npm run db:push` trên DB Neon **trước khi** push code lên `main`. Nếu không, các trang đọc cột mới sẽ báo lỗi 500. (Ví dụ: `med_logs.slot_date` và `med_logs.slot_time`.)
+> **Khi `lib/db/schema.ts` thay đổi:** chạy `npm run db:push` trên DB Neon **trước khi** push code lên `main`. Nếu không, các trang đọc cột mới sẽ báo lỗi 500. Riêng bảng `auth_rate_limits` mà thiếu thì không ai đăng nhập được.
 
 ```bash
 git add .

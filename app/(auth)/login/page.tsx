@@ -26,7 +26,11 @@ export default function LoginPage() {
     });
     setLoading(false);
     if (res?.error) {
-      setError("メールまたはパスワードが正しくありません");
+      setError(
+        res.code === "rate_limited"
+          ? "ログインの試行回数が多すぎます。15分ほど待ってから、もう一度お試しください。"
+          : "メールまたはパスワードが正しくありません"
+      );
       return;
     }
     router.push("/");

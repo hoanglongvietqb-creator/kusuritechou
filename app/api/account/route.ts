@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/api-auth";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
+import { allowPasswordCheck } from "@/lib/login-limit";
 
 const schema = z.object({ password: z.string().min(1) });
 
@@ -18,6 +19,13 @@ export async function DELETE(req: Request) {
     return NextResponse.json(
       { error: "パスワードを入力してください" },
       { status: 400 }
+    );
+  }
+
+  if (!(await allowPasswordCheck(authResult.userId))) {
+    return NextResponse.json(
+      { error: "試行回数が多すぎます。15分ほど待ってからお試しください。" },
+      { status: 429 }
     );
   }
 
