@@ -55,6 +55,24 @@ export async function POST(req: Request) {
       .limit(HISTORY_LENGTH),
   ]);
 
+  const chunks = streamAssistant({
+    userId: authResult.userId,
+    profile,
+    history: recent.reverse().filter((m) => m.content),
+    message: userMessage,
+    healthSummary: summary.text,
+    lifeSummary: life,
+  });
+  // Waiting for the first words lets a busy or failing model be reported as such.
+  let first: IteratorResult<string>;
+  try {
+    first = await chunks.next();
+    if (first.done) throw new Error("Empty reply");
+  } catch (e) {
+    console.error("chat", e);
+    return NextResponse.json({ error: "busy" }, { status: 502 });
+  }
+
   await db.insert(chatMessages).values({
     userId: authResult.userId,
     role: "user",
@@ -62,24 +80,16 @@ export async function POST(req: Request) {
   });
 
   const encoder = new TextEncoder();
-  let fullReply = "";
+  let fullReply = first.value;
 
   const stream = new ReadableStream({
     async start(controller) {
       try {
-        const chunks = streamAssistant({
-          userId: authResult.userId,
-          profile,
-          history: recent.reverse().filter((m) => m.content),
-          message: userMessage,
-          healthSummary: summary.text,
-          lifeSummary: life,
-        });
+        controller.enqueue(encoder.encode(fullReply));
         for await (const text of chunks) {
           fullReply += text;
           controller.enqueue(encoder.encode(text));
         }
-        if (!fullReply) throw new Error("Empty reply");
         await db.insert(chatMessages).values({
           userId: authResult.userId,
           role: "assistant",
@@ -87,7 +97,7 @@ export async function POST(req: Request) {
         });
         controller.close();
       } catch (e) {
-        console.error(e);
+        console.error("chat", e);
         controller.error(e);
       }
     },

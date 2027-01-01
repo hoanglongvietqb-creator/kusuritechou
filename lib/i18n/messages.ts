@@ -201,6 +201,7 @@ const ja = {
     failed: "送信に失敗しました。もう一度お試しください。",
     limited: "1時間あたりの送信上限に達しました。しばらくお待ちください。",
     unavailable: "AI機能は現在利用できません。",
+    busy: "AIが混み合っています。1分ほど待ってから、もう一度お試しください。",
     disclaimer:
       "AIの回答は間違うことがあります。健康については一般的な情報で、診断や治療の代わりにはなりません。",
   },
@@ -429,6 +430,7 @@ const vi: Messages = {
     failed: "Chưa gửi được. Hãy thử lại.",
     limited: "Đã hết lượt gửi trong giờ này. Hãy thử lại sau.",
     unavailable: "Hiện chưa dùng được AI.",
+    busy: "Trợ lý đang bận. Hãy đợi khoảng 1 phút rồi thử lại.",
     disclaimer:
       "AI có thể trả lời sai. Thông tin sức khỏe chỉ để tham khảo, không thay cho chẩn đoán hay điều trị.",
   },

@@ -1,6 +1,8 @@
 import "server-only";
 import {
+  ApiError,
   GoogleGenAI,
+  ThinkingLevel,
   type Content,
   type FunctionDeclaration,
   type Part,
@@ -59,12 +61,27 @@ export async function generateJson(
   prompt: string,
   systemInstruction: string
 ): Promise<unknown> {
-  const response = await getClient().models.generateContent({
-    model: getGeminiModel(),
-    contents: prompt,
-    config: { systemInstruction, responseMimeType: "application/json" },
-  });
+  const response = await retryBusy(() =>
+    getClient().models.generateContent({
+      model: getGeminiModel(),
+      contents: prompt,
+      config: { systemInstruction, responseMimeType: "application/json" },
+    })
+  );
   return JSON.parse(response.text ?? "");
+}
+
+/** "High demand" (503) usually passes within seconds; a used-up limit (429) does not. */
+async function retryBusy<T>(run: () => Promise<T>): Promise<T> {
+  for (const wait of [1000, 2500]) {
+    try {
+      return await run();
+    } catch (e) {
+      if (!(e instanceof ApiError) || e.status !== 503) throw e;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+  }
+  return run();
 }
 
 const MAX_TOOL_ROUNDS = 3;
@@ -81,18 +98,22 @@ export async function* streamWithTools(options: {
 }): AsyncGenerator<string> {
   const contents = [...options.contents];
   for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
-    const stream = await getClient().models.generateContentStream({
-      model: getGeminiModel(),
-      contents,
-      config: {
-        systemInstruction: options.systemInstruction,
-        // The last round has no tools, so it has to end in an answer.
-        tools:
-          round < MAX_TOOL_ROUNDS
-            ? [{ functionDeclarations: options.tools }]
-            : undefined,
-      },
-    });
+    const stream = await retryBusy(() =>
+      getClient().models.generateContentStream({
+        model: getGeminiModel(),
+        contents,
+        config: {
+          systemInstruction: options.systemInstruction,
+          // Without it the lite model writes exercises that have no right answer.
+          thinkingConfig: { thinkingLevel: ThinkingLevel.HIGH },
+          // The last round has no tools, so it has to end in an answer.
+          tools:
+            round < MAX_TOOL_ROUNDS
+              ? [{ functionDeclarations: options.tools }]
+              : undefined,
+        },
+      })
+    );
     // Sent back unchanged: newer models sign their parts and check them.
     const parts: Part[] = [];
     for await (const chunk of stream) {

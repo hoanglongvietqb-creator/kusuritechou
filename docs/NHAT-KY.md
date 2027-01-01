@@ -80,6 +80,12 @@ Việc tiếp theo:
 
 - [x] Key Gemini đã điền vào `.env` trên máy. Model: `gemini-3.5-flash-lite` (1–4 giây). Ngày 2027-01-01 các bản `3.8-flash`, `3.7-flash`, `3.5-flash` mất 27–45 giây hoặc treo.
 - [ ] Trên Vercel: cập nhật `GEMINI_API_KEY` và `GEMINI_MODEL=gemini-3.5-flash-lite`. `gemini-2.0-flash` đã bị tắt từ 01/06/2026.
+- [x] Thử trợ lý với Gemini thật (2027-01-01):
+  - Bỏ trắc nghiệm vì model hay ra câu không có hoặc có hai đáp án đúng. Giờ dạy từng mẫu câu rồi sửa câu người dùng tự đặt.
+  - Tài khoản tiếng Việt dùng bộ quy tắc AI viết bằng tiếng Việt (`promptVi` trong `lib/assistant.ts`). Đổi quy tắc thì sửa cả `promptVi` và `promptJa`.
+  - Gemini quá tải (503) thì tự thử lại 2 lần; vẫn lỗi hoặc hết lượt (429) thì báo "Trợ lý đang bận. Hãy đợi khoảng 1 phút".
+  - Giới hạn gói miễn phí: 15 yêu cầu/phút cho cả app; tin nhắn có ghi nhớ tốn 2 yêu cầu.
+  - Còn tồn tại: khi người dùng gửi nguyên một câu tiếng Nhật để sửa, lời giải thích đôi khi vẫn là tiếng Nhật (lần thử cuối: 1/5 cả câu trả lời, 1/5 một phần).
   - Gói miễn phí của Gemini cho Google dùng nội dung gửi lên để cải thiện sản phẩm; trợ lý có gửi kèm thông tin thuốc và sức khỏe.
 - [ ] Trên Vercel: thêm `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET` rồi Redeploy. Thiếu chúng sẽ báo 「プッシュ通知はサーバーで未設定です」. Cách tạo: `docs/DEPLOY.md`.
 - [ ] Trước khi đưa nhánh này lên production: tạo các bảng mới trên Neon bằng SQL (xem cuối file này). `.env` trên máy trỏ vào database local nên `db:push` không tới Neon.
